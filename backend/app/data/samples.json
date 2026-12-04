@@ -1,0 +1,80 @@
+[
+  {
+    "DeviceType": "desktop",
+    "P_emaildomain": "gmail.com",
+    "ProductCD": "W",
+    "R_emaildomain": "gmail.com",
+    "TransactionAmt": 45.99,
+    "card4": "visa",
+    "card6": "debit",
+    "day_of_week": 2,
+    "hour": 14,
+    "id": 1,
+    "label": "Everyday low-value desktop purchase"
+  },
+  {
+    "DeviceType": "mobile",
+    "P_emaildomain": "outlook.com",
+    "ProductCD": "C",
+    "R_emaildomain": "outlook.com",
+    "TransactionAmt": 320.0,
+    "card4": "mastercard",
+    "card6": "credit",
+    "day_of_week": 5,
+    "hour": 10,
+    "id": 2,
+    "label": "Moderate mobile purchase at midday"
+  },
+  {
+    "DeviceType": "mobile",
+    "P_emaildomain": "unknown-domain.example",
+    "ProductCD": "H",
+    "R_emaildomain": "unknown-domain.example",
+    "TransactionAmt": 8500.0,
+    "card4": "visa",
+    "card6": "credit",
+    "day_of_week": 6,
+    "hour": 2,
+    "id": 3,
+    "label": "High-value late-night purchase"
+  },
+  {
+    "DeviceType": "mobile",
+    "P_emaildomain": "rare-mail.example",
+    "ProductCD": "H",
+    "R_emaildomain": "rare-mail.example",
+    "TransactionAmt": 12000.0,
+    "card4": "american express",
+    "card6": "credit",
+    "day_of_week": 0,
+    "hour": 3,
+    "id": 4,
+    "label": "Very high-value late-night purchase"
+  },
+  {
+    "DeviceType": "mobile",
+    "P_emaildomain": "yahoo.com",
+    "ProductCD": "R",
+    "R_emaildomain": "yahoo.com",
+    "TransactionAmt": 1200.0,
+    "card4": "discover",
+    "card6": "debit",
+    "day_of_week": 4,
+    "hour": 23,
+    "id": 5,
+    "label": "Late-evening purchase just over $1,000"
+  },
+  {
+    "DeviceType": "desktop",
+    "P_emaildomain": "gmail.com",
+    "ProductCD": "S",
+    "R_emaildomain": "gmail.com",
+    "TransactionAmt": 89.5,
+    "card4": "visa",
+    "card6": "debit",
+    "day_of_week": 1,
+    "hour": 11,
+    "id": 6,
+    "label": "Small daytime desktop purchase"
+  }
+]

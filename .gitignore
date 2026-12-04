@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.csv
+*.pkl
+*.joblib
+*.parquet
+backend/model/
+.DS_Store
+.pytest_cache/
+coverage/

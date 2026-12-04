@@ -1,0 +1,147 @@
+{
+  "dataset": "IEEE-CIS Fraud Detection (590,540 rows, 435 columns, 3.5% fraud)",
+  "is_mock": true,
+  "limitations": [
+    "The live API serves a rule-based mock predictor, not the trained LightGBM model \u2014 scores are heuristic risk scores, not probabilities.",
+    "Only 3.5% of transactions are fraud, so precision at low alert rates is limited (PR-AUC 0.6056); most flagged transactions will still be legitimate.",
+    "Recall@1% is 0.2495: reviewing the top 1% riskiest transactions catches only about a quarter of fraud.",
+    "Forward-chaining folds show month-to-month variation (LightGBM ROC-AUC 0.9091-0.9257), so performance on future months may drift.",
+    "The model was trained on 2017-2018 IEEE-CIS data; fraud patterns, products and devices have changed since.",
+    "Scores must not be presented as probabilities of fraud."
+  ],
+  "metrics": {
+    "decision_tree": {
+      "mean_pr_auc": 0.3789,
+      "mean_recall_at_1pct": 0.2153,
+      "mean_roc_auc": 0.8007,
+      "per_fold": [
+        {
+          "month": 1,
+          "pr_auc": 0.3975,
+          "roc_auc": 0.813
+        },
+        {
+          "month": 2,
+          "pr_auc": 0.408,
+          "roc_auc": 0.8088
+        },
+        {
+          "month": 3,
+          "pr_auc": 0.3787,
+          "roc_auc": 0.7761
+        },
+        {
+          "month": 4,
+          "pr_auc": 0.3668,
+          "roc_auc": 0.8115
+        },
+        {
+          "month": 5,
+          "pr_auc": 0.3433,
+          "roc_auc": 0.794
+        }
+      ]
+    },
+    "lightgbm": {
+      "mean_pr_auc": 0.6056,
+      "mean_recall_at_1pct": 0.2495,
+      "mean_roc_auc": 0.9175,
+      "per_fold": [
+        {
+          "month": 1,
+          "pr_auc": 0.6012,
+          "roc_auc": 0.9091
+        },
+        {
+          "month": 2,
+          "pr_auc": 0.647,
+          "roc_auc": 0.917
+        },
+        {
+          "month": 3,
+          "pr_auc": 0.5875,
+          "roc_auc": 0.9127
+        },
+        {
+          "month": 4,
+          "pr_auc": 0.6064,
+          "roc_auc": 0.9257
+        },
+        {
+          "month": 5,
+          "pr_auc": 0.58,
+          "roc_auc": 0.9228
+        }
+      ]
+    }
+  },
+  "model_type": "LightGBM (mock)",
+  "note": "The API currently serves a deterministic rule-based mock predictor (mock-1.0.0). The metrics below are the real results from the teammate's notebook for the trained models; the mock predictor itself has not been evaluated on the dataset.",
+  "top_feature_importances_note": "Top features are the notebook's LightGBM feature importances (relative, illustrative ordering); exact values are indicative for the demo UI.",
+  "top_features": [
+    {
+      "feature": "TransactionAmt",
+      "importance": 0.18
+    },
+    {
+      "feature": "card1",
+      "importance": 0.12
+    },
+    {
+      "feature": "addr1",
+      "importance": 0.09
+    },
+    {
+      "feature": "C1",
+      "importance": 0.07
+    },
+    {
+      "feature": "D15",
+      "importance": 0.06
+    },
+    {
+      "feature": "P_emaildomain",
+      "importance": 0.05
+    },
+    {
+      "feature": "DeviceType",
+      "importance": 0.04
+    },
+    {
+      "feature": "ProductCD",
+      "importance": 0.04
+    }
+  ],
+  "training_period": "IEEE-CIS dataset, forward-chaining monthly folds (months 1-5): train on past months, test on the next month",
+  "validation": "Forward-chaining monthly folds \u2014 each fold trains on past data and tests on the following month, so no future information leaks into training.",
+  "weighted_vs_unweighted": {
+    "unweighted": {
+      "decision_tree": {
+        "mean_pr_auc": 0.3789,
+        "mean_recall_at_1pct": 0.2153,
+        "mean_roc_auc": 0.8007
+      },
+      "is_mock": false,
+      "lightgbm": {
+        "mean_pr_auc": 0.6056,
+        "mean_recall_at_1pct": 0.2495,
+        "mean_roc_auc": 0.9175
+      },
+      "note": "Real notebook baseline (class_weight=None): LightGBM mean ROC-AUC 0.9175, PR-AUC 0.6056, Recall@1% 0.2495."
+    },
+    "weighted": {
+      "decision_tree": {
+        "mean_pr_auc": 0.39,
+        "mean_recall_at_1pct": 0.22,
+        "mean_roc_auc": 0.81
+      },
+      "is_mock": true,
+      "lightgbm": {
+        "mean_pr_auc": 0.61,
+        "mean_recall_at_1pct": 0.26,
+        "mean_roc_auc": 0.92
+      },
+      "note": "PLACEHOLDER / MOCK ESTIMATE ONLY \u2014 class-weighted results were not measured in the notebook. These numbers are illustrative demo values and must NOT be cited as measured results. Replace with real weighted-run metrics during the integration phase."
+    }
+  }
+}
