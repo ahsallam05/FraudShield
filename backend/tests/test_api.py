@@ -153,3 +153,25 @@ def test_root_json_when_no_frontend_build():
 def test_docs_available_and_api_not_shadowed():
     assert client.get("/docs").status_code == 200
     assert client.get("/api/health").status_code == 200
+
+
+def test_spa_fallback_serves_api_docs_page_but_not_api(monkeypatch, tmp_path):
+    """'/api-docs' is a frontend page, not an /api path."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    index = dist / "index.html"
+    index.write_text("<html><body>FraudShield SPA</body></html>", encoding="utf-8")
+
+    from app import main
+
+    monkeypatch.setattr(main, "_DIST_DIR", dist)
+    monkeypatch.setattr(main, "_INDEX", index)
+
+    for path in ("/api-docs", "/performance"):
+        r = client.get(path)
+        assert r.status_code == 200
+        assert "FraudShield SPA" in r.text
+
+    r = client.get("/api/does-not-exist")
+    assert r.status_code == 404
+    assert r.headers["content-type"].startswith("application/json")

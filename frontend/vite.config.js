@@ -6,7 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': {
+      // Only proxy real API paths; a plain '/api' prefix also swallowed the
+      // frontend '/api-docs' route.
+      '^/api(/|$)': {
         target: 'http://localhost:8000',
         changeOrigin: true,
       },

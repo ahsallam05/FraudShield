@@ -82,7 +82,16 @@ async def root():
 @app.get("/{full_path:path}")
 async def spa_fallback(full_path: str):
     """Serve the SPA for client-side routes; never shadow /api or /docs."""
-    if full_path.startswith(("api/", "api", "docs", "openapi.json", "redoc")):
+    # Match real API/docs paths only: '/api-docs' is a frontend page and must
+    # not be treated as an /api path.
+    blocked = (
+        full_path == "api"
+        or full_path.startswith("api/")
+        or full_path == "docs"
+        or full_path.startswith("docs/")
+        or full_path in ("openapi.json", "redoc")
+    )
+    if blocked:
         return JSONResponse(
             status_code=404, content={"error": "not_found", "message": "Not found"}
         )
