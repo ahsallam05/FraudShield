@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { getSamples, predictTransaction } from '../lib/api.js'
 import Loading from '../components/Loading.jsx'
 import ErrorState from '../components/ErrorState.jsx'
@@ -83,6 +83,7 @@ export default function CheckTransaction() {
   async function loadSample() {
     setLoadingSample(true)
     setError(null)
+    setErrors({})
     try {
       const data = await getSamples()
       const samples = data?.samples || []
@@ -243,7 +244,7 @@ export default function CheckTransaction() {
 
       <p className="mt-4 text-xs text-slate-500">
         Fields marked * are required. The score is a risk indicator produced by the model — it is
-        not a probability and not a verdict. See <a href="/limitations">Limitations</a>.
+        not a probability and not a verdict. See <Link to="/limitations">Limitations</Link>.
       </p>
     </div>
   )
