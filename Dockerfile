@@ -14,20 +14,23 @@ RUN npm run build
 
 # ---- Stage 2: Python runtime ----------------------------------------------
 FROM python:3.12-slim AS runtime
+COPY --from=ghcr.io/astral-sh/uv:0.12.12 /uv /uvx /bin/
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app/backend \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
     PORT=8000 \
     PREDICTOR=mock
-WORKDIR /app
-COPY backend/requirements.txt ./backend/requirements.txt
-RUN pip install --no-cache-dir -r backend/requirements.txt
-COPY backend/ ./backend/
-COPY --from=frontend-build /app/frontend/dist ./frontend/dist/
+WORKDIR /app/backend
+# Install locked dependencies in their own layer for fast rebuilds.
+COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
+RUN uv sync --frozen --no-dev
+COPY backend/ ./
+COPY --from=frontend-build /app/frontend/dist /app/frontend/dist/
 RUN useradd --create-home --uid 10001 appuser \
     && chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/api/health')"
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

@@ -38,18 +38,24 @@ into `docs/screenshots/`:
 
 ## Local run — without Docker
 
-Prerequisites: Python 3.12, Node 20+.
+Prerequisites: [uv](https://docs.astral.sh/uv/) (it installs and manages
+Python 3.12 for you), Node 20+.
 
 ```bash
-# Backend (from the repo root)
-python3 -m venv backend/.venv
-backend/.venv/bin/pip install -r backend/requirements.txt
-backend/.venv/bin/python -m pytest backend/tests -q
-PORT=8000 backend/.venv/bin/uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
+# Backend (from the repo root) — uv downloads Python 3.12 and the locked deps
+uv sync --project backend --python 3.12
+uv run --project backend pytest backend/tests -q
+PORT=8000 uv run --project backend uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 
 # Frontend (separate terminal, dev mode with /api proxy to :8000)
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
+
+On Windows PowerShell, set `$env:PORT = "8000"` before the `uv run`
+command instead of prefixing it. Dependencies live in
+`backend/pyproject.toml`; `backend/uv.lock` pins the full resolved set.
+Add a package with `uv add --project backend <package>` and refresh the
+environment with `uv sync --project backend`.
 
 For a production-style local run, build the frontend first
 (`cd frontend && npm run build`) — FastAPI then serves the built SPA and
@@ -65,7 +71,7 @@ docker compose down
 
 `docker` was not installed in the build VM, so the image was **not**
 built there — verify with `docker compose up` on a machine with Docker.
-The Dockerfile is multi-stage (Node build → Python 3.12-slim runtime),
+The Dockerfile is multi-stage (Node build → uv + Python 3.12-slim runtime),
 runs as a non-root user, honours `PORT`, and health-checks `/api/health`.
 
 ## Environment variables
@@ -80,8 +86,8 @@ runs as a non-root user, honours `PORT`, and health-checks `/api/health`.
 ## Tests
 
 ```bash
-backend/.venv/bin/python -m pytest backend/tests -q
-# 49 passed, 1 skipped (verified 2026-12-04)
+uv run --project backend pytest backend/tests -q
+# 50 passed (verified 2026-12-04)
 cd frontend && npm run build   # production build, must pass
 ```
 
@@ -122,7 +128,9 @@ backend/
       samples.json     # 6 demo samples
       model_info.json  # mock model info + real notebook metrics
   tests/               # pytest: schemas, API, batch, predictor contract
-  requirements.txt     # pinned versions
+  pyproject.toml       # dependencies (uv)
+  uv.lock              # locked dependency resolution
+  .python-version      # Python 3.12
 frontend/
   src/
     pages/             # 10 pages (Home … About)
@@ -167,7 +175,9 @@ requirements.
 2. Replace mock `model_info.json` with the real one; set `is_mock` false.
 3. Run the predictor contract tests against `RealPredictor`; add a
    regression test using 3 saved sample rows with expected bands.
-4. Pin dependency versions to the teammate's training environment;
-   rebuild the Docker image; check image size and cold-start time.
+4. Pin dependency versions to the teammate's training environment in
+   `backend/pyproject.toml` (`uv add`), refresh `backend/uv.lock` with
+   `uv lock`, then rebuild the Docker image; check image size and
+   cold-start time.
 5. Update thresholds, README, architecture and limitations pages with
    the real numbers; regenerate the screenshots.
