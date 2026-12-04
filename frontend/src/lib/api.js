@@ -13,12 +13,18 @@ async function handleResponse(res) {
   }
   if (!res.ok) {
     const detail = data?.detail
+    const fieldErrors =
+      Array.isArray(data?.errors) && data.errors.length
+        ? data.errors
+            .map((e) => `${e?.field ? `${e.field}: ` : ''}${e?.message || 'Invalid value'}`)
+            .join('; ')
+        : null
     const message =
       typeof detail === 'string'
         ? detail
         : Array.isArray(detail)
           ? detail.map((d) => d?.msg || JSON.stringify(d)).join('; ')
-          : data?.message || `Request failed with status ${res.status}`
+          : fieldErrors || data?.message || `Request failed with status ${res.status}`
     const err = new Error(message)
     err.status = res.status
     err.data = data

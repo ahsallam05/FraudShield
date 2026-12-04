@@ -190,7 +190,7 @@ export default function ApiDocs() {
           <li>Responses include <code>is_mock</code>: when true, the demo predictor produced the score.</li>
           <li><code>score</code> is a risk score from 0 to 1 — it is not a probability of fraud.</li>
           <li><code>risk_band</code> is one of <code>low</code>, <code>medium</code> or <code>high</code>.</li>
-          <li>Validation errors return HTTP 422 with a FastAPI <code>detail</code> body.</li>
+          <li>Validation errors return HTTP 422 with an <code>errors</code> array; each item has <code>field</code> and <code>message</code>.</li>
         </ul>
       </section>
     </div>
