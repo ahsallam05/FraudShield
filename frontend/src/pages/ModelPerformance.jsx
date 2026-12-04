@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
@@ -10,13 +11,24 @@ import ErrorState from '../components/ErrorState.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 
 function fmt(value, digits = 3) {
-  return typeof value === 'number' ? value.toFixed(digits) : '—'
+  if (typeof value !== 'number') return '—'
+  // toFixed() can round 0.9175 down because of binary representation; round
+  // half-up first so displayed notebook metrics match the published values.
+  const factor = 10 ** digits
+  return (Math.round((value + Number.EPSILON) * factor) / factor).toFixed(digits)
 }
 
 function pick(obj, keys) {
   if (!obj || typeof obj !== 'object') return undefined
   for (const k of keys) if (obj[k] !== undefined && obj[k] !== null) return obj[k]
   return undefined
+}
+
+// Each weighted/unweighted entry nests its model metrics, e.g.
+// { lightgbm: {...}, decision_tree: {...}, is_mock: true }.
+function approachMetrics(entry) {
+  if (!entry || typeof entry !== 'object') return {}
+  return entry.lightgbm || entry
 }
 
 export default function ModelPerformance() {
@@ -40,10 +52,17 @@ export default function ModelPerformance() {
 
   const folds = useMemo(() => {
     if (!info) return []
-    const raw = info.folds || info.per_fold || info.fold_metrics || info.metrics_per_fold
+    // The API nests per-fold metrics under metrics.lightgbm; accept flat
+    // shapes too so older/newer payloads keep working.
+    const raw =
+      info.metrics?.lightgbm?.per_fold ||
+      info.folds ||
+      info.per_fold ||
+      info.fold_metrics ||
+      info.metrics_per_fold
     if (!Array.isArray(raw)) return []
     return raw.map((f, i) => ({
-      fold: f.fold ?? f.name ?? `Fold ${i + 1}`,
+      fold: f.month != null ? `Month ${f.month}` : f.fold ?? f.name ?? `Fold ${i + 1}`,
       roc_auc: pick(f, ['roc_auc', 'rocAUC', 'auc']),
       pr_auc: pick(f, ['pr_auc', 'prAUC', 'average_precision', 'ap']),
       recall_at_1pct: pick(f, ['recall_at_1pct', 'recall_at_1', 'recall@1%']),
@@ -68,10 +87,10 @@ export default function ModelPerformance() {
     return info.weighted_vs_unweighted || info.class_weight_comparison || info.weighting_comparison || null
   }, [info])
 
-  const overall = info?.metrics || info?.overall_metrics || info || {}
-  const rocAuc = pick(overall, ['roc_auc', 'rocAUC', 'auc'])
-  const prAuc = pick(overall, ['pr_auc', 'prAUC', 'average_precision'])
-  const recall = pick(overall, ['recall_at_1pct', 'recall_at_1', 'recall@1%'])
+  const overall = info?.metrics?.lightgbm || info?.overall_metrics || info?.metrics || info || {}
+  const rocAuc = pick(overall, ['mean_roc_auc', 'roc_auc', 'rocAUC', 'auc'])
+  const prAuc = pick(overall, ['mean_pr_auc', 'pr_auc', 'prAUC', 'average_precision'])
+  const recall = pick(overall, ['mean_recall_at_1pct', 'recall_at_1pct', 'recall_at_1', 'recall@1%'])
 
   if (loading) return <Loading message="Loading model performance…" />
   if (error) return <ErrorState title="Could not load model performance" message={error} onRetry={load} />
@@ -191,14 +210,27 @@ export default function ModelPerformance() {
               <tbody>
                 {Object.entries(comparison).map(([name, m]) => (
                   <tr key={name} className="border-b border-slate-100">
-                    <td className="py-2 pr-3 font-medium capitalize">{name.replace(/_/g, ' ')}</td>
-                    <td className="py-2 pr-3">{fmt(pick(m, ['roc_auc', 'rocAUC']))}</td>
-                    <td className="py-2 pr-3">{fmt(pick(m, ['pr_auc', 'prAUC']))}</td>
-                    <td className="py-2">{fmt(pick(m, ['recall_at_1pct', 'recall_at_1']))}</td>
+                    <td className="py-2 pr-3 font-medium capitalize">
+                      {name.replace(/_/g, ' ')}
+                      {m?.is_mock && (
+                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
+                          mock estimate
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 pr-3">{fmt(pick(approachMetrics(m), ['mean_roc_auc', 'roc_auc', 'rocAUC']))}</td>
+                    <td className="py-2 pr-3">{fmt(pick(approachMetrics(m), ['mean_pr_auc', 'pr_auc', 'prAUC']))}</td>
+                    <td className="py-2">{fmt(pick(approachMetrics(m), ['mean_recall_at_1pct', 'recall_at_1pct', 'recall_at_1']))}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {Object.values(comparison).some((m) => m?.is_mock) && (
+              <p className="mt-2 text-xs text-amber-800">
+                Rows marked “mock estimate” are illustrative placeholders, not measured notebook
+                results.
+              </p>
+            )}
           </div>
         ) : (
           <p className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
@@ -229,7 +261,7 @@ export default function ModelPerformance() {
         <p className="mt-3 text-sm text-slate-600">
           Importance shows which fields the model leans on most. It does not say <em>why</em> a
           field matters — for a single transaction, use the reasons on the{' '}
-          <a href="/result">result page</a> instead.
+          <Link to="/result">result page</Link> instead.
         </p>
       </section>
 
