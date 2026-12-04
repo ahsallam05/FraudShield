@@ -1,16 +1,20 @@
+import { lazy } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
-import Home from './pages/Home.jsx'
-import CheckTransaction from './pages/CheckTransaction.jsx'
-import Result from './pages/Result.jsx'
-import BatchUpload from './pages/BatchUpload.jsx'
-import ModelPerformance from './pages/ModelPerformance.jsx'
-import HowItWorks from './pages/HowItWorks.jsx'
-import Market from './pages/Market.jsx'
-import Limitations from './pages/Limitations.jsx'
-import ApiDocs from './pages/ApiDocs.jsx'
-import About from './pages/About.jsx'
 import EmptyState from './components/EmptyState.jsx'
+
+// Route-level code splitting keeps Recharts and the heavier pages out of the
+// initial bundle (the production build otherwise warns about a >500 kB chunk).
+const Home = lazy(() => import('./pages/Home.jsx'))
+const CheckTransaction = lazy(() => import('./pages/CheckTransaction.jsx'))
+const Result = lazy(() => import('./pages/Result.jsx'))
+const BatchUpload = lazy(() => import('./pages/BatchUpload.jsx'))
+const ModelPerformance = lazy(() => import('./pages/ModelPerformance.jsx'))
+const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'))
+const Market = lazy(() => import('./pages/Market.jsx'))
+const Limitations = lazy(() => import('./pages/Limitations.jsx'))
+const ApiDocs = lazy(() => import('./pages/ApiDocs.jsx'))
+const About = lazy(() => import('./pages/About.jsx'))
 
 export default function App() {
   return (

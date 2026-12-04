@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Outlet, Link } from 'react-router-dom'
 import Nav from './Nav.jsx'
 import DemoBanner from './DemoBanner.jsx'
+import Loading from './Loading.jsx'
 import { getHealth } from '../lib/api.js'
 
 export default function Layout() {
@@ -26,7 +27,9 @@ export default function Layout() {
       <DemoBanner isMock={isMock} />
       <Nav />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <Outlet />
+        <Suspense fallback={<Loading message="Loading page…" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
