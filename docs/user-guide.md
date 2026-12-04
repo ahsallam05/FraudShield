@@ -18,7 +18,7 @@ It is a university course project built on the IEEE-CIS dataset
 2. Fill in the amount, product type, card type, and (optionally) email
    domain, device, hour and day of week. Or press **Load sample** to
    fill the form with a demo transaction.
-3. Press **Check risk**. The Result page shows the risk level, the
+3. Press **Score this transaction**. The Result page shows the risk level, the
    risk score, the top reasons (e.g. "High transaction amount
    increases risk"), what the level means, and what to do next.
 
@@ -30,7 +30,7 @@ It is a university course project built on the IEEE-CIS dataset
    Limits: 5 MB, 5,000 rows.
 3. The results table shows one row per transaction with its risk
    level and score. Filter by risk level, search, or sort by score.
-   Click a row to see its reasons. Press **Download results (CSV)**
+   Click a row to see its reasons. Press **Download results as CSV**
    to save the scored file.
 4. Rows that fail validation are shown with an error instead of a
    score; the rest of the file is still scored.

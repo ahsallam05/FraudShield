@@ -1,14 +1,19 @@
 # Screenshots
 
-Screenshots are placeholders until generated.
+Generated with Playwright from the running app on 2026-12-04.
 
-To generate them: run the app (`docker compose up` or the local
-instructions in the README), open http://localhost:8000, and capture:
+Canonical desktop captures used in the top-level README:
 
 - `home.png` — Home page
 - `check.png` — Check a Transaction
-- `result.png` — Result page (high-risk sample)
+- `result.png` — Result page (sample transaction scored)
 - `batch.png` — Batch Upload with results
 - `performance.png` — Model Performance
 
-Save the PNGs in this directory and update the README screenshot list.
+`audit/` contains the responsive verification matrix: every page at 375,
+768 and 1280 px, plus the mobile menu and the backend-offline error state.
+They were captured against the Vite dev server with the mock predictor;
+`batch.png`, `result.png` and `performance.png` show populated states.
+
+To regenerate, run the app (`docker compose up` or the local instructions in
+the README) and capture the same pages at desktop width.

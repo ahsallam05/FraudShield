@@ -27,14 +27,18 @@ Risk bands: Low < 0.35, Medium 0.35–< 0.70, High ≥ 0.70 (configurable, see
 
 ## Screenshots
 
-Screenshots are placeholders until generated — run the app and capture them
-into `docs/screenshots/`:
+Captured from the running app at 1280 px wide (all pages are also checked at
+375/768/1280 in `docs/screenshots/audit/`):
 
-- `docs/screenshots/home.png` — Home page *(placeholder)*
-- `docs/screenshots/check.png` — Check a Transaction *(placeholder)*
-- `docs/screenshots/result.png` — Result page *(placeholder)*
-- `docs/screenshots/batch.png` — Batch Upload *(placeholder)*
-- `docs/screenshots/performance.png` — Model Performance *(placeholder)*
+| Home | Check a Transaction |
+|---|---|
+| ![Home page](docs/screenshots/home.png) | ![Check a Transaction](docs/screenshots/check.png) |
+
+| Result | Batch Upload |
+|---|---|
+| ![Result page](docs/screenshots/result.png) | ![Batch Upload](docs/screenshots/batch.png) |
+
+![Model Performance](docs/screenshots/performance.png)
 
 ## Local run — without Docker
 
@@ -69,10 +73,12 @@ docker compose up --build
 docker compose down
 ```
 
-`docker` was not installed in the build VM, so the image was **not**
-built there — verify with `docker compose up` on a machine with Docker.
 The Dockerfile is multi-stage (Node build → uv + Python 3.12-slim runtime),
 runs as a non-root user, honours `PORT`, and health-checks `/api/health`.
+The image was built and run locally (951 MB, healthy) and serves the SPA,
+deep links and API from a single port. The runtime includes `libgomp1` for
+LightGBM, and `.dockerignore` keeps `node_modules`, datasets and model
+artifacts out of the build context (~314 kB).
 
 ## Environment variables
 
@@ -87,7 +93,8 @@ runs as a non-root user, honours `PORT`, and health-checks `/api/health`.
 
 ```bash
 uv run --project backend pytest backend/tests -q
-# 50 passed (verified 2026-12-04)
+# 51 passed, 1 skipped (verified 2026-12-04; the skip checks the
+# "no frontend build" JSON root and is skipped once frontend/dist exists)
 cd frontend && npm run build   # production build, must pass
 ```
 
@@ -148,11 +155,14 @@ The app is a single Docker image (FastAPI serves the SPA + API on one
 port), so it deploys anywhere that runs a Docker image:
 
 - **Render** — New → Web Service → "Deploy an existing image" / or connect
-  the repo and pick Docker; set `PORT` is automatic, keep `PREDICTOR=mock`.
+  the repo and pick Docker; `PORT` is set automatically, keep
+  `PREDICTOR=mock`.
 - **Railway** — New Project → Deploy from GitHub repo; Railway detects the
   Dockerfile; add `PREDICTOR=mock`.
-- **Hugging Face Spaces** — New Space → SDK "Docker", push the repo;
-  the Space runs the Dockerfile and exposes the app on its port.
+- **Hugging Face Spaces** — New Space → SDK "Docker", push the repo. Spaces
+  route traffic to port **7860** by default: either set the Space variable
+  `PORT=7860` or add `app_port: 7860` to the Space README metadata. The
+  Dockerfile honours `PORT`, so no rebuild is needed.
 
 Free tiers sleep / cold-start: the first request after idle can take
 30–60+ s while the container wakes and the model loads (with the real
