@@ -15,6 +15,10 @@ RUN npm run build
 # ---- Stage 2: Python runtime ----------------------------------------------
 FROM python:3.12-slim AS runtime
 COPY --from=ghcr.io/astral-sh/uv:0.12.12 /uv /uvx /bin/
+# LightGBM (used once the real predictor lands) needs the GNU OpenMP runtime.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
