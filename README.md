@@ -52,7 +52,7 @@ uv run --project backend pytest backend/tests -q
 PORT=8000 uv run --project backend uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port 8000
 
 # Frontend (separate terminal, dev mode with /api proxy to :8000)
-cd frontend && npm install && npm run dev   # http://localhost:5173
+cd frontend && npm ci && npm run dev   # http://localhost:5173
 ```
 
 On Windows PowerShell, set `$env:PORT = "8000"` before the `uv run`
@@ -77,8 +77,9 @@ The Dockerfile is multi-stage (Node build → uv + Python 3.12-slim runtime),
 runs as a non-root user, honours `PORT`, and health-checks `/api/health`.
 The image was built and run locally (951 MB, healthy) and serves the SPA,
 deep links and API from a single port. The runtime includes `libgomp1` for
-LightGBM, and `.dockerignore` keeps `node_modules`, datasets and model
-artifacts out of the build context (~314 kB).
+LightGBM, and `.dockerignore` keeps `node_modules`, datasets and raw CSVs
+out of the build context (~314 kB) while retaining `backend/model/` artifacts
+for the real predictor.
 
 ## Environment variables
 
