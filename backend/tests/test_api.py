@@ -128,6 +128,19 @@ def test_model_info_notebook_numbers():
     assert body["weighted_vs_unweighted"]["unweighted"]["is_mock"] is False
 
 
+def test_model_info_is_mock_follows_selected_predictor(monkeypatch):
+    """The static model_info.json must not override the live is_mock flag."""
+    from app.predictor.real import RealPredictor
+    from app.routers import predict as predict_router
+
+    monkeypatch.setattr(predict_router, "predictor", RealPredictor())
+    r = client.get("/api/model/info")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["model_version"] == "real-1.0.0"
+    assert body["is_mock"] is False
+
+
 def test_root_json_when_no_frontend_build():
     dist = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist" / "index.html"
     if dist.is_file():

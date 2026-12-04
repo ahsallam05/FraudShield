@@ -204,8 +204,10 @@ async def predict_batch(file: UploadFile = File(...)):
 @router.get("/model/info")
 def model_info() -> dict:
     info = _load_json("model_info.json")
+    # Computed fields must win over the static JSON so PREDICTOR=real is
+    # never reported as the mock model.
     return {
+        **info,
         "model_version": predictor.version,
         "is_mock": _is_mock(),
-        **info,
     }
