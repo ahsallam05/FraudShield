@@ -16,7 +16,7 @@ const LINKS = [
 export default function Nav() {
   const [open, setOpen] = useState(false)
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="relative border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2 text-slate-900 hover:text-slate-900" aria-label="FraudShield home">
           <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-lg font-bold text-white">
@@ -33,7 +33,7 @@ export default function Nav() {
         >
           {open ? 'Close menu' : 'Menu'}
         </button>
-        <nav id="main-nav" aria-label="Main navigation" className={`${open ? 'block' : 'hidden'} absolute inset-x-0 top-[57px] z-20 border-b border-slate-200 bg-white px-4 py-3 sm:static sm:block sm:border-0 sm:p-0`}>
+        <nav id="main-nav" aria-label="Main navigation" className={`${open ? 'block' : 'hidden'} absolute inset-x-0 top-full z-20 border-b border-slate-200 bg-white px-4 py-3 sm:static sm:block sm:border-0 sm:p-0`}>
           <ul className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1">
             {LINKS.map((l) => (
               <li key={l.to}>
