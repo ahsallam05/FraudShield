@@ -13,14 +13,12 @@ node_modules
 frontend/dist
 frontend/node_modules
 backend/.venv
+# Keep model artifacts (backend/model/*.pkl) in the context: the real
+# predictor loads them at runtime. Only raw datasets are excluded.
 datasets
-datasets/
 *.csv
 *.zip
-*.pkl
-*.joblib
 *.parquet
-backend/model/
 .env
 .DS_Store
 coverage

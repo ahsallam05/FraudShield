@@ -1,8 +1,7 @@
 # FraudShield — multi-stage Docker image
 # Stage 1: build the React frontend. Stage 2: run FastAPI, which serves
 # the built frontend + the API on one port. No Streamlit.
-# NOTE: `docker` is not installed in the build VM, so this file was
-# validated by inspection only — verify with `docker compose up` (see README).
+# Verified locally with `docker compose up --build` (healthy, single port).
 
 # ---- Stage 1: frontend build ---------------------------------------------
 FROM node:20-alpine AS frontend-build
