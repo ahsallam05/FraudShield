@@ -97,6 +97,7 @@ export default function BatchUpload() {
           Upload a CSV file with one transaction per row, using the same columns as a single
           transaction (TransactionAmt, ProductCD, card4, card6, P_emaildomain, R_emaildomain,
           DeviceType, hour, day_of_week). Each row is scored and returned with its risk level.
+          Up to 1,000 rows and 5 MB per file.
         </p>
       </div>
 

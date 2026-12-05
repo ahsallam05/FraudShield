@@ -75,7 +75,7 @@ Invalid input returns **422** with a consistent shape (no stack traces):
 
 ## `POST /api/predict/batch`
 
-Multipart upload, field name `file`, CSV, max 5 MB / 5,000 rows.
+Multipart upload, field name `file`, CSV, max 5 MB / 1,000 rows.
 The CSV must contain a `TransactionAmt` column (case-insensitive);
 other IEEE-CIS columns are accepted as extras.
 
@@ -93,7 +93,7 @@ other IEEE-CIS columns are accepted as extras.
 
 Per-row errors do **not** fail the batch (score `null` + error string).
 Whole-file failures — empty file, missing `TransactionAmt` column,
->5,000 rows, >5 MB, unparsable CSV — return **400**
+>1,000 rows, >5 MB, unparsable CSV — return **400**
 `{"error": "...", "message": "..."}`.
 
 ## `GET /api/model/info`

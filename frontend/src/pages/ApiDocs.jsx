@@ -61,7 +61,7 @@ const ENDPOINTS = [
   },
   {
     method: 'POST', path: '/api/predict/batch', title: 'Score a batch (CSV upload)',
-    description: 'Upload a CSV file as multipart form data with the file field named “file”. Each row must have the same columns as a single transaction. Returns a summary plus one result per row.',
+    description: 'Upload a CSV file as multipart form data with the file field named “file”. Each row must have the same columns as a single transaction. Max 5 MB / 1,000 rows. Returns a summary plus one result per row.',
     request: `curl -X POST http://localhost:8000/api/predict/batch \\
   -F "file=@transactions.csv"`,
     response: `{

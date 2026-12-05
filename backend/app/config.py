@@ -31,7 +31,7 @@ RISK_HIGH_THRESHOLD: float = RISK_MEDIUM_THRESHOLD
 PREDICTOR: str = os.environ.get("PREDICTOR", "real").strip().lower()
 PORT: int = _int_env("PORT", 8000)
 
-MAX_BATCH_ROWS: int = 5000
+MAX_BATCH_ROWS: int = 1000
 MAX_BATCH_BYTES: int = 5 * 1024 * 1024  # 5 MB
 
 

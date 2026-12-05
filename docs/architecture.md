@@ -77,7 +77,7 @@ class Predictor(Protocol):
   Values are normalised case-insensitively; `extra="allow"` lets batch
   CSVs carry the other IEEE-CIS columns.
 - `backend/app/routers/predict.py` — the five `/api` endpoints.
-  Batch upload parses CSV with pandas (max 5 MB / 5,000 rows, field
+  Batch upload parses CSV with pandas (max 5 MB / 1,000 rows, field
   `file`); per-row validation failures return `score: null` plus an
   `error` string and do not fail the batch; whole-file failures
   (empty, missing `TransactionAmt`, too many rows/bytes) return 400

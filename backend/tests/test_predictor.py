@@ -105,6 +105,29 @@ def test_real_predictor_regression_high_risk_row():
     assert abs(result["score"] - 0.71) < 0.01  # tolerance 0.01
 
 
+def test_batch_predict_matches_single_row_predictions():
+    """Scoring many rows in one pass gives each row the same result as scoring it alone."""
+    predictor = RealPredictor()
+    rows = [
+        {"TransactionAmt": 249.99, "ProductCD": "W", "card4": "visa",
+         "card6": "credit", "P_emaildomain": "gmail.com", "hour": 14},
+        {"TransactionAmt": 500, "ProductCD": "C", "card4": "discover",
+         "card6": "charge card", "P_emaildomain": "protonmail.com",
+         "DeviceType": "mobile", "hour": 9, "day_of_week": 3},
+        {"TransactionAmt": 100, "ProductCD": "W", "card4": "visa",
+         "card6": "credit"},
+    ]
+    batch = predictor.predict(rows)
+    # The two reference rows keep their step-1 scores and bands.
+    assert abs(batch[0]["score"] - 0.0226) < 0.001
+    assert batch[0]["risk_band"] == "low"
+    assert abs(batch[1]["score"] - 0.7116) < 0.001
+    assert batch[1]["risk_band"] == "high"
+    # Each batch result equals the same row scored on its own.
+    for row, result in zip(rows, batch):
+        assert result == predictor.predict([row])[0]
+
+
 def test_real_predictor_single_field():
     """A form row with only one field supplied works (uses defaults for rest)."""
     predictor = RealPredictor()

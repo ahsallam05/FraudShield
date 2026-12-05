@@ -64,6 +64,18 @@ def _clean_value(value):
     return value
 
 
+def _row_error(row_index: int, raw: dict, message: str) -> dict:
+    """One failed row in a batch response (never fails the whole batch)."""
+    return {
+        "row_index": row_index,
+        "score": None,
+        "risk_band": None,
+        "top_reasons": [],
+        "transaction": raw,
+        "error": message,
+    }
+
+
 @router.get("/health")
 def health() -> dict:
     return {
@@ -164,39 +176,48 @@ async def predict_batch(file: UploadFile = File(...)):
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    results: list[dict] = []
+    results: list[dict | None] = [None] * len(df)
     counts = {"low": 0, "medium": 0, "high": 0}
     scores: list[float] = []
+
+    # Validate every row first, then score the valid ones in a single pass.
+    valid: list[tuple[int, dict, dict]] = []  # (row_index, raw row, transaction)
     for row_index, record in enumerate(df.to_dict(orient="records")):
         raw = {k: _clean_value(v) for k, v in record.items()}
         # Drop nulls so Pydantic reports genuinely missing required fields.
         candidate = {k: v for k, v in raw.items() if v is not None}
         try:
             txn = TransactionInput(**candidate)
-            result = predictor.predict([txn.model_dump()])[0]
-            counts[result["risk_band"]] += 1
-            scores.append(result["score"])
-            results.append(
-                {
-                    "row_index": row_index,
-                    "score": result["score"],
-                    "risk_band": result["risk_band"],
-                    "top_reasons": result["top_reasons"],
-                    "transaction": txn.model_dump(),
-                    "error": None,
-                }
-            )
         except Exception as exc:
-            results.append(
-                {
-                    "row_index": row_index,
-                    "score": None,
-                    "risk_band": None,
-                    "top_reasons": [],
-                    "transaction": raw,
-                    "error": str(exc),
-                }
-            )
+            results[row_index] = _row_error(row_index, raw, str(exc))
+            continue
+        valid.append((row_index, raw, txn.model_dump()))
+
+    if valid:
+        try:
+            predictions = predictor.predict([txn for _, _, txn in valid])
+        except Exception:  # a batch-level failure must not sink every row
+            predictions = []
+            for _, _, txn in valid:
+                try:
+                    predictions.append(predictor.predict([txn])[0])
+                except Exception as exc:
+                    predictions.append(exc)
+
+        for (row_index, raw, txn), prediction in zip(valid, predictions):
+            if isinstance(prediction, Exception):
+                results[row_index] = _row_error(row_index, raw, str(prediction))
+                continue
+            counts[prediction["risk_band"]] += 1
+            scores.append(prediction["score"])
+            results[row_index] = {
+                "row_index": row_index,
+                "score": prediction["score"],
+                "risk_band": prediction["risk_band"],
+                "top_reasons": prediction["top_reasons"],
+                "transaction": txn,
+                "error": None,
+            }
     return {
         "model_version": predictor.version,
         "is_mock": _is_mock(),
@@ -207,7 +228,12 @@ async def predict_batch(file: UploadFile = File(...)):
             "high": counts["high"],
             "mean_score": round(sum(scores) / len(scores), 4) if scores else 0.0,
         },
-        "results": results,
+        "results": [
+            result
+            if result is not None
+            else _row_error(i, {}, "Row could not be scored.")
+            for i, result in enumerate(results)
+        ],
     }
 
 

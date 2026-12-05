@@ -98,10 +98,49 @@ class RealPredictor:
         self._default_day_of_week = (default_dt // 86400) % 7
 
     def predict(self, rows: list[dict]) -> list[PredictionResult]:
-        """Score each row dict; return one PredictionResult per row, in order."""
-        return [self._predict_one(row) for row in rows]
+        """Score all rows in one pass; one PredictionResult per row, in order."""
+        if not rows:
+            return []
 
-    def _predict_one(self, row: dict) -> PredictionResult:
+        # Merge every row over the defaults (overrides, TransactionDT, has_identity)
+        merged_rows = [self._merge_row(row) for row in rows]
+
+        # One DataFrame for the whole batch: all raw columns, correct dtypes
+        df = self._build_raw_dataframe(merged_rows)
+
+        # Ensure id_30 and id_31 are string type for .str accessor in clean_and_create_features
+        for col in ("id_30", "id_31"):
+            if col in df.columns:
+                df[col] = df[col].astype(object).where(df[col].notna(), None)
+
+        # clean_and_create_features -> preprocessor.transform, once for the batch
+        features_df = self._clean_and_create_features(df)
+        processed = self._preprocessor.transform(features_df)
+
+        # Ensure column order matches model's expected columns
+        processed = processed.reindex(columns=self._model_columns, fill_value=np.nan)
+
+        # Probability of positive class (fraud) for every row: shape (n_samples, 2)
+        proba = self._model.predict_proba(processed, raw_score=False)
+        scores = [float(p) for p in proba[:, 1]]
+
+        # Feature contributions (SHAP-like) for the batch, once
+        contributions = self._contribution_rows(processed)
+        feature_names = processed.columns.tolist()
+
+        results: list[PredictionResult] = []
+        for score, row_contribs in zip(scores, contributions):
+            results.append(
+                PredictionResult(
+                    score=round(score, 4),
+                    risk_band=self._band_for_score(score),
+                    top_reasons=self._top_reasons(row_contribs, feature_names),
+                )
+            )
+        return results
+
+    def _merge_row(self, row: dict) -> dict:
+        """Merge one supplied row over the defaults and derive TransactionDT/has_identity."""
         # Start from defaults
         merged = self._defaults.copy()
 
@@ -135,55 +174,28 @@ class RealPredictor:
         if has_identity_supplied:
             merged["has_identity"] = 1
 
-        # Build one-row DataFrame with ALL raw columns and correct dtypes
-        df = self._build_raw_dataframe(merged)
+        return merged
 
-        # Ensure id_30 and id_31 are string type for .str accessor in clean_and_create_features
-        for col in ("id_30", "id_31"):
-            if col in df.columns:
-                df[col] = df[col].astype(object).where(df[col].notna(), None)
-
-        # clean_and_create_features -> preprocessor.transform -> model.predict_proba
-        features_df = self._clean_and_create_features(df)
-        processed = self._preprocessor.transform(features_df)
-
-        # Ensure column order matches model's expected columns
-        processed = processed.reindex(columns=self._model_columns, fill_value=np.nan)
-
-        # Get probability of positive class (fraud)
-        # LightGBM predict_proba returns shape (n_samples, 2) for binary classification
-        proba = self._model.predict_proba(processed, raw_score=False)
-        score = float(proba[0, 1])
-
-        # Band from thresholds.json
-        risk_band = self._band_for_score(score)
-
-        # Top reasons using LightGBM feature contributions (SHAP-like)
-        top_reasons = self._get_top_reasons(processed, features_df)
-
-        return PredictionResult(
-            score=round(score, 4),
-            risk_band=risk_band,
-            top_reasons=top_reasons,
-        )
-
-    def _build_raw_dataframe(self, merged: dict) -> pd.DataFrame:
-        """Build a one-row DataFrame with all raw columns and correct dtypes."""
-        row_dict = {}
+    def _build_raw_dataframe(self, merged_rows: list[dict]) -> pd.DataFrame:
+        """Build a DataFrame with all raw columns and correct dtypes, one row per input."""
+        data: dict[str, list] = {}
         for col, dtype in self._raw_schema.items():
-            value = merged.get(col)
-            if value is None:
-                row_dict[col] = np.nan
-            elif dtype == "object":
-                # Text columns must be object dtype
-                row_dict[col] = str(value)
-            elif dtype.startswith("int"):
-                row_dict[col] = int(value) if value is not None else np.nan
-            elif dtype.startswith("float"):
-                row_dict[col] = float(value) if value is not None else np.nan
-            else:
-                row_dict[col] = value
-        return pd.DataFrame([row_dict])
+            values: list = []
+            for merged in merged_rows:
+                value = merged.get(col)
+                if value is None:
+                    values.append(np.nan)
+                elif dtype == "object":
+                    # Text columns must be object dtype
+                    values.append(str(value))
+                elif dtype.startswith("int"):
+                    values.append(int(value))
+                elif dtype.startswith("float"):
+                    values.append(float(value))
+                else:
+                    values.append(value)
+            data[col] = values
+        return pd.DataFrame(data)
 
     def _band_for_score(self, score: float) -> str:
         """Return risk band using model-specific thresholds from thresholds.json."""
@@ -193,47 +205,33 @@ class RealPredictor:
             return "medium"
         return "low"
 
-    def _get_top_reasons(self, processed: pd.DataFrame, features_df: pd.DataFrame) -> list[Reason]:
-        """Get top 3 features pushing score UP using LightGBM pred_contrib (SHAP values)."""
+    def _contribution_rows(self, processed: pd.DataFrame) -> list[np.ndarray]:
+        """Per-row feature contributions (the trailing bias column is dropped)."""
         try:
-            # Get feature contributions (SHAP values) for this row
-            # pred_contrib returns (n_samples, n_features + 1) where last column is bias
+            # pred_contrib returns (n_samples, n_features + 1); last column is bias
             contribs = self._model.predict(processed, pred_contrib=True)
-            # Shape: (1, n_features + 1)
-            row_contribs = contribs[0]
-            bias = row_contribs[-1]  # Last is bias/intercept
-            feature_contribs = row_contribs[:-1]  # Exclude bias
-
-            # Pair with feature names
-            feature_names = processed.columns.tolist()
-            contrib_pairs = list(zip(feature_names, feature_contribs))
-
-            # Filter to positive contributions (push score UP)
-            positive_contribs = [(f, c) for f, c in contrib_pairs if c > 0]
-
-            # Sort by impact descending
-            positive_contribs.sort(key=lambda x: x[1], reverse=True)
-
-            # Take top 3
-            top3 = positive_contribs[:3]
-
-            reasons: list[Reason] = []
-            for feature, impact in top3:
-                label = self._readable_label(feature)
-                reasons.append(
-                    Reason(
-                        feature=feature,
-                        label=label,
-                        direction="increases",
-                        impact=round(float(impact), 4),
-                    )
-                )
-
-            return reasons
-
         except Exception as e:
             logger.warning("Could not compute feature contributions: %s", e)
-            return []
+            return [np.empty(0) for _ in range(len(processed))]
+        return [row[:-1] for row in contribs]
+
+    def _top_reasons(
+        self, feature_contribs: np.ndarray, feature_names: list[str]
+    ) -> list[Reason]:
+        """Top 3 features pushing the score UP for one row (bias excluded)."""
+        positive = [
+            (name, float(c)) for name, c in zip(feature_names, feature_contribs) if c > 0
+        ]
+        positive.sort(key=lambda pair: pair[1], reverse=True)
+        return [
+            Reason(
+                feature=name,
+                label=self._readable_label(name),
+                direction="increases",
+                impact=round(impact, 4),
+            )
+            for name, impact in positive[:3]
+        ]
 
     def _readable_label(self, feature: str) -> str:
         """Map technical feature name to readable label."""

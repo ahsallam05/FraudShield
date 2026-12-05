@@ -84,15 +84,15 @@ def test_batch_missing_transactionamt_column():
 
 
 def test_batch_too_many_rows():
-    r = _post(HEADER + GOOD_ROW * 5001)
+    r = _post(HEADER + GOOD_ROW * 1001)
     assert r.status_code == 400
     assert r.json()["error"] == "too_many_rows"
 
 
-def test_batch_exactly_5000_rows_ok():
-    r = _post(HEADER + GOOD_ROW * 5000)
+def test_batch_exactly_1000_rows_ok():
+    r = _post(HEADER + GOOD_ROW * 1000)
     assert r.status_code == 200
-    assert r.json()["summary"]["total"] == 5000
+    assert r.json()["summary"]["total"] == 1000
 
 
 def test_batch_all_rows_invalid_still_200_with_mean_zero():
@@ -102,3 +102,21 @@ def test_batch_all_rows_invalid_still_200_with_mean_zero():
     assert body["summary"]["total"] == 1
     assert body["summary"]["mean_score"] == 0.0
     assert body["results"][0]["error"] is not None
+
+
+def test_batch_scores_match_single_predict():
+    """Rows scored in one batch pass match the same row scored through /api/predict."""
+    csv_text = HEADER + GOOD_ROW + BAD_ROW + HIGH_ROW
+    results = _post(csv_text).json()["results"]
+    for result, row in zip(results, [GOOD_ROW, BAD_ROW, HIGH_ROW]):
+        if row is BAD_ROW:
+            continue
+        fields = dict(zip(HEADER.strip().split(","), row.strip().split(",")))
+        payload = {
+            key: (float(val) if key == "TransactionAmt" else int(val) if key in ("hour", "day_of_week") else val)
+            for key, val in fields.items()
+        }
+        single = client.post("/api/predict", json=payload).json()
+        assert result["score"] == single["score"]
+        assert result["risk_band"] == single["risk_band"]
+        assert result["top_reasons"] == single["top_reasons"]

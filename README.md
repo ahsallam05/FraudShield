@@ -18,7 +18,7 @@ Risk bands: Low < 0.35, Medium 0.35–< 0.70, High ≥ 0.70 (configurable, see
 
 - **Check a Transaction** — enter amount, product, card, email domain,
   device, hour/day and get a risk level with plain-language reasons.
-- **Batch Upload** — score a CSV (max 5 MB / 5,000 rows), filter/sort the
+- **Batch Upload** — score a CSV (max 5 MB / 1,000 rows), filter/sort the
   results and download them as CSV.
 - **Model Performance** — the teammate's notebook results: LightGBM
   ROC-AUC 0.918, PR-AUC 0.606, Recall@1% 0.250 vs Decision Tree
@@ -100,7 +100,7 @@ cd frontend && npm run build   # production build, must pass
 ```
 
 Tests cover schema validation, every endpoint, batch CSV edge cases
-(empty / bad columns / >5,000 rows / invalid rows), and a reusable
+(empty / bad columns / >1,000 rows / invalid rows), and a reusable
 predictor-contract test (`backend/tests/test_predictor.py`,
 `check_predictor_contract`) that any `Predictor` implementation must pass —
 reuse it for `RealPredictor` in the integration phase.

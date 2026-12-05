@@ -27,7 +27,7 @@ It is a university course project built on the IEEE-CIS dataset
 1. Go to **Batch Upload**.
 2. Drop a CSV file (or choose one). It needs a `TransactionAmt`
    column; the other columns from the dataset are optional.
-   Limits: 5 MB, 5,000 rows.
+   Limits: 5 MB, 1,000 rows.
 3. The results table shows one row per transaction with its risk
    level and score. Filter by risk level, search, or sort by score.
    Click a row to see its reasons. Press **Download results as CSV**
