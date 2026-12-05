@@ -1,147 +1,250 @@
 {
-  "dataset": "IEEE-CIS Fraud Detection (590,540 rows, 435 columns, 3.5% fraud)",
-  "is_mock": true,
+  "dataset": "IEEE-CIS Fraud Detection (590,540 rows, 435 raw columns, 3.5% fraud)",
+  "is_mock": false,
   "limitations": [
-    "The live API serves a rule-based mock predictor, not the trained LightGBM model \u2014 scores are heuristic risk scores, not probabilities.",
-    "Only 3.5% of transactions are fraud, so precision at low alert rates is limited (PR-AUC 0.6056); most flagged transactions will still be legitimate.",
-    "Recall@1% is 0.2495: reviewing the top 1% riskiest transactions catches only about a quarter of fraud.",
-    "Forward-chaining folds show month-to-month variation (LightGBM ROC-AUC 0.9091-0.9257), so performance on future months may drift.",
-    "The model was trained on 2017-2018 IEEE-CIS data; fraud patterns, products and devices have changed since.",
-    "Scores must not be presented as probabilities of fraud."
+    "Trained and validated on historical e-commerce transactions (calendar dates are not given in the dataset); fraud patterns, products and devices may have drifted.",
+    "Only five forward-chaining monthly test rounds were used, so uncertainty estimates are rough.",
+    "No hyper-parameter tuning and a single seed (42); both models could improve.",
+    "The best variant was chosen by mean PR-AUC on the same five test months, which introduces a mild selection effect.",
+    "Only one weight strength was tried for each model; full class weighting hurt LightGBM on PR-AUC.",
+    "Most features are anonymised, so they cannot be given business explanations.",
+    "No card-level or address-level aggregations or client UID reconstruction were used.",
+    "The review-budget threshold is a capacity rule, not a cost-optimised threshold.",
+    "Class weighting distorts predicted probabilities; scores are rankings, not calibrated fraud probabilities.",
+    "The original competition test set is unlabelled, so these scores are not comparable with Kaggle leaderboard scores.",
+    "The backend must reconstruct every raw column in raw_schema.json; omitted fields are treated as missing and can change the score."
   ],
   "metrics": {
     "decision_tree": {
-      "mean_pr_auc": 0.3789,
-      "mean_recall_at_1pct": 0.2153,
       "mean_roc_auc": 0.8007,
+      "mean_pr_auc": 0.3789,
+      "mean_precision": 0.4606,
+      "mean_recall": 0.3812,
+      "mean_f1": 0.4135,
       "per_fold": [
         {
           "month": 1,
-          "pr_auc": 0.3975,
-          "roc_auc": 0.813
+          "roc_auc": 0.813,
+          "pr_auc": 0.3975
         },
         {
           "month": 2,
-          "pr_auc": 0.408,
-          "roc_auc": 0.8088
+          "roc_auc": 0.8088,
+          "pr_auc": 0.408
         },
         {
           "month": 3,
-          "pr_auc": 0.3787,
-          "roc_auc": 0.7761
+          "roc_auc": 0.7761,
+          "pr_auc": 0.3787
         },
         {
           "month": 4,
-          "pr_auc": 0.3668,
-          "roc_auc": 0.8115
+          "roc_auc": 0.8115,
+          "pr_auc": 0.3668
         },
         {
           "month": 5,
-          "pr_auc": 0.3433,
-          "roc_auc": 0.794
+          "roc_auc": 0.794,
+          "pr_auc": 0.3433
         }
       ]
     },
     "lightgbm": {
-      "mean_pr_auc": 0.6056,
-      "mean_recall_at_1pct": 0.2495,
       "mean_roc_auc": 0.9175,
+      "mean_pr_auc": 0.6056,
+      "mean_precision": 0.6337,
+      "mean_recall": 0.5286,
+      "mean_f1": 0.5714,
       "per_fold": [
         {
           "month": 1,
-          "pr_auc": 0.6012,
-          "roc_auc": 0.9091
+          "roc_auc": 0.9091,
+          "pr_auc": 0.6012
         },
         {
           "month": 2,
-          "pr_auc": 0.647,
-          "roc_auc": 0.917
+          "roc_auc": 0.917,
+          "pr_auc": 0.647
         },
         {
           "month": 3,
-          "pr_auc": 0.5875,
-          "roc_auc": 0.9127
+          "roc_auc": 0.9127,
+          "pr_auc": 0.5875
         },
         {
           "month": 4,
-          "pr_auc": 0.6064,
-          "roc_auc": 0.9257
+          "roc_auc": 0.9257,
+          "pr_auc": 0.6064
         },
         {
           "month": 5,
-          "pr_auc": 0.58,
-          "roc_auc": 0.9228
+          "roc_auc": 0.9228,
+          "pr_auc": 0.5858
         }
       ]
     }
   },
-  "model_type": "LightGBM (mock)",
-  "note": "The API currently serves a deterministic rule-based mock predictor (mock-1.0.0). The metrics below are the real results from the teammate's notebook for the trained models; the mock predictor itself has not been evaluated on the dataset.",
-  "top_feature_importances_note": "Top features are the notebook's LightGBM feature importances (relative, illustrative ordering); exact values are indicative for the demo UI.",
+  "model_type": "LightGBM (unweighted, real)",
+  "note": "Real trained model and metrics from the notebook's last forward-chaining round. The backend should load model.pkl, preprocessor.pkl, columns.json, raw_schema.json and thresholds.json; is_mock is false for this real model file.",
+  "top_feature_importances_note": "Gain-based importances from the exported unweighted LightGBM; importance is the share of total gain across all features.",
   "top_features": [
     {
-      "feature": "TransactionAmt",
-      "importance": 0.18
+      "feature": "V257",
+      "importance": 0.0502
     },
     {
-      "feature": "card1",
-      "importance": 0.12
+      "feature": "V258",
+      "importance": 0.0494
     },
     {
-      "feature": "addr1",
-      "importance": 0.09
+      "feature": "C13",
+      "importance": 0.0444
     },
     {
       "feature": "C1",
-      "importance": 0.07
+      "importance": 0.0354
     },
     {
-      "feature": "D15",
-      "importance": 0.06
+      "feature": "card2",
+      "importance": 0.0299
     },
     {
-      "feature": "P_emaildomain",
-      "importance": 0.05
+      "feature": "C14",
+      "importance": 0.028
     },
     {
-      "feature": "DeviceType",
-      "importance": 0.04
+      "feature": "card1",
+      "importance": 0.0244
     },
     {
-      "feature": "ProductCD",
-      "importance": 0.04
+      "feature": "D2",
+      "importance": 0.0238
+    },
+    {
+      "feature": "V243",
+      "importance": 0.0202
+    },
+    {
+      "feature": "TransactionAmt",
+      "importance": 0.0188
     }
   ],
-  "training_period": "IEEE-CIS dataset, forward-chaining monthly folds (months 1-5): train on past months, test on the next month",
-  "validation": "Forward-chaining monthly folds \u2014 each fold trains on past data and tests on the following month, so no future information leaks into training.",
+  "training_period": "IEEE-CIS training data, months 0-4 (30-day blocks); validated forward-chaining on months 1-5. The exported model is trained on months 0-4 and tested on month 5.",
+  "validation": "Forward-chaining monthly folds — each fold trains on past data and tests on the following month, so no future information leaks into training.",
+  "variant_metrics": {
+    "decision_tree_unweighted": {
+      "label": "Decision Tree (unweighted)",
+      "mean": {
+        "roc_auc": 0.8007,
+        "pr_auc": 0.3789,
+        "precision": 0.4606,
+        "recall": 0.3812,
+        "f1": 0.4135
+      },
+      "std": {
+        "roc_auc": 0.0157,
+        "pr_auc": 0.0255,
+        "precision": 0.0882,
+        "recall": 0.0122,
+        "f1": 0.0308
+      }
+    },
+    "decision_tree_weighted": {
+      "label": "Decision Tree (weighted)",
+      "mean": {
+        "roc_auc": 0.8253,
+        "pr_auc": 0.3879,
+        "precision": 0.4704,
+        "recall": 0.3902,
+        "f1": 0.4229
+      },
+      "std": {
+        "roc_auc": 0.0149,
+        "pr_auc": 0.0238,
+        "precision": 0.0864,
+        "recall": 0.027,
+        "f1": 0.035
+      }
+    },
+    "lightgbm_unweighted": {
+      "label": "LightGBM (unweighted)",
+      "mean": {
+        "roc_auc": 0.9175,
+        "pr_auc": 0.6056,
+        "precision": 0.6337,
+        "recall": 0.5286,
+        "f1": 0.5714
+      },
+      "std": {
+        "roc_auc": 0.0069,
+        "pr_auc": 0.0247,
+        "precision": 0.0934,
+        "recall": 0.0403,
+        "f1": 0.0274
+      }
+    },
+    "lightgbm_weighted": {
+      "label": "LightGBM (weighted)",
+      "mean": {
+        "roc_auc": 0.9096,
+        "pr_auc": 0.5724,
+        "precision": 0.6031,
+        "recall": 0.505,
+        "f1": 0.545
+      },
+      "std": {
+        "roc_auc": 0.0095,
+        "pr_auc": 0.0189,
+        "precision": 0.0733,
+        "recall": 0.0462,
+        "f1": 0.0168
+      }
+    }
+  },
   "weighted_vs_unweighted": {
     "unweighted": {
-      "decision_tree": {
-        "mean_pr_auc": 0.3789,
-        "mean_recall_at_1pct": 0.2153,
-        "mean_roc_auc": 0.8007
-      },
       "is_mock": false,
-      "lightgbm": {
-        "mean_pr_auc": 0.6056,
-        "mean_recall_at_1pct": 0.2495,
-        "mean_roc_auc": 0.9175
+      "decision_tree": {
+        "mean_roc_auc": 0.8007,
+        "std_roc_auc": 0.0157,
+        "mean_pr_auc": 0.3789,
+        "std_pr_auc": 0.0255,
+        "mean_precision": 0.4606,
+        "mean_recall": 0.3812,
+        "mean_f1": 0.4135
       },
-      "note": "Real notebook baseline (class_weight=None): LightGBM mean ROC-AUC 0.9175, PR-AUC 0.6056, Recall@1% 0.2495."
+      "lightgbm": {
+        "mean_roc_auc": 0.9175,
+        "std_roc_auc": 0.0069,
+        "mean_pr_auc": 0.6056,
+        "std_pr_auc": 0.0247,
+        "mean_precision": 0.6337,
+        "mean_recall": 0.5286,
+        "mean_f1": 0.5714
+      },
+      "note": "Real 5-round means. Unweighted LightGBM is the best variant (PR-AUC 0.6056)."
     },
     "weighted": {
+      "is_mock": false,
       "decision_tree": {
-        "mean_pr_auc": 0.39,
-        "mean_recall_at_1pct": 0.22,
-        "mean_roc_auc": 0.81
+        "mean_roc_auc": 0.8253,
+        "std_roc_auc": 0.0149,
+        "mean_pr_auc": 0.3879,
+        "std_pr_auc": 0.0238,
+        "mean_precision": 0.4704,
+        "mean_recall": 0.3902,
+        "mean_f1": 0.4229
       },
-      "is_mock": true,
       "lightgbm": {
-        "mean_pr_auc": 0.61,
-        "mean_recall_at_1pct": 0.26,
-        "mean_roc_auc": 0.92
+        "mean_roc_auc": 0.9096,
+        "std_roc_auc": 0.0095,
+        "mean_pr_auc": 0.5724,
+        "std_pr_auc": 0.0189,
+        "mean_precision": 0.6031,
+        "mean_recall": 0.505,
+        "mean_f1": 0.545
       },
-      "note": "PLACEHOLDER / MOCK ESTIMATE ONLY \u2014 class-weighted results were not measured in the notebook. These numbers are illustrative demo values and must NOT be cited as measured results. Replace with real weighted-run metrics during the integration phase."
+      "note": "Real 5-round means. Weighting had higher PR-AUC for the Decision Tree in 4/5 months (0.3879 vs 0.3789) but for LightGBM in 0/5 months (0.5724 vs 0.6056)."
     }
   }
 }

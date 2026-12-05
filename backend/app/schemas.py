@@ -8,7 +8,7 @@ RiskBand = Literal["low", "medium", "high"]
 
 _PRODUCT_CODES = {"W", "C", "H", "R", "S"}
 _CARD4 = {"visa", "mastercard", "american express", "discover"}
-_CARD6 = {"debit", "credit"}
+_CARD6 = {"debit", "credit", "charge card"}
 _DEVICE_TYPES = {"desktop", "mobile"}
 
 
@@ -59,7 +59,7 @@ class TransactionInput(BaseModel):
         if isinstance(v, str):
             v = v.strip().lower()
             if v not in _CARD6:
-                raise ValueError("card6 must be one of debit, credit")
+                raise ValueError("card6 must be one of debit, credit, charge card")
             return v
         return v
 

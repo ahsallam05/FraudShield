@@ -17,9 +17,7 @@ router = APIRouter()
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
-# Predictor is resolved once at import (from PREDICTOR env, default mock).
-# The mock is deterministic; the real stub raises NotImplementedError until
-# the integration phase, which the global handler turns into a 500.
+# Predictor is resolved once at import (from PREDICTOR env, default real).
 predictor = get_predictor()
 
 
@@ -79,11 +77,23 @@ def health() -> dict:
 @router.get("/samples")
 def samples() -> dict:
     data = _load_json("samples.json")
+    # Score each sample using the predictor
+    scored_samples = []
+    for sample in data:
+        # Extract fields that the predictor needs
+        row = {k: v for k, v in sample.items() if k not in ("id", "label")}
+        result = predictor.predict([row])[0]
+        scored_samples.append({
+            **sample,
+            "score": result["score"],
+            "risk_band": result["risk_band"],
+            "top_reasons": result["top_reasons"],
+        })
     return {
         "model_version": predictor.version,
         "is_mock": _is_mock(),
-        "count": len(data),
-        "samples": data,
+        "count": len(scored_samples),
+        "samples": scored_samples,
     }
 
 

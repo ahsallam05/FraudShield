@@ -28,7 +28,7 @@ RISK_MEDIUM_THRESHOLD: float = _float_env("RISK_MEDIUM_THRESHOLD", 0.70)
 # Alias matching the spec wording (HIGH starts at this threshold).
 RISK_HIGH_THRESHOLD: float = RISK_MEDIUM_THRESHOLD
 
-PREDICTOR: str = os.environ.get("PREDICTOR", "mock").strip().lower()
+PREDICTOR: str = os.environ.get("PREDICTOR", "real").strip().lower()
 PORT: int = _int_env("PORT", 8000)
 
 MAX_BATCH_ROWS: int = 5000
