@@ -8,9 +8,9 @@ function fmtScore(score) {
   return score.toFixed(3)
 }
 
-function fmtPct(score) {
+function fmtScoreText(score) {
   if (typeof score !== 'number') return '—'
-  return `${Math.round(score * 100)} / 100`
+  return `Score ${fmtScore(score)}`
 }
 
 const NEXT_STEPS = {
@@ -57,8 +57,8 @@ export default function Result() {
       <div>
         <h1 className="page-title">Transaction result</h1>
         <p className="page-subtitle">
-          Risk score <strong>{fmtScore(result.score)}</strong> on a 0–1 scale. This is a risk
-          score, not a probability of fraud.
+          Risk level and score on a 0–1 scale. The score is a ranking, not a probability of
+          fraud.
         </p>
       </div>
 
@@ -67,10 +67,10 @@ export default function Result() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <RiskBadge band={band} size="lg" />
           <div className="text-right">
-            <p className="text-sm text-slate-500">Risk score</p>
             <p className="text-4xl font-bold tracking-tight text-slate-900" aria-label={`Risk score ${fmtScore(result.score)} out of 1`}>
-              {fmtPct(result.score)}
+              {fmtScoreText(result.score)}
             </p>
+            <p className="mt-1 text-xs text-slate-500">A ranking, not a probability of fraud.</p>
           </div>
         </div>
         <div className="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`Risk score ${fmtScore(result.score)} out of 1`}>

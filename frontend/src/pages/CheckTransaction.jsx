@@ -12,7 +12,7 @@ const PRODUCT_CODES = [
   { value: 'S', label: 'S' },
 ]
 const CARD4 = ['visa', 'mastercard', 'american express', 'discover']
-const CARD6 = ['debit', 'credit']
+const CARD6 = ['debit', 'credit', 'charge card']
 const DEVICE_TYPES = ['desktop', 'mobile']
 
 const EMPTY_FORM = {
@@ -185,7 +185,7 @@ export default function CheckTransaction() {
             </label>
             <select id="card6" value={values.card6} onChange={set('card6')}
               aria-invalid={!!fieldErr('card6')} className={`input ${fieldErr('card6') ? 'input-error' : ''}`} required>
-              <option value="">Select debit or credit</option>
+              <option value="">Select a card type</option>
               {CARD6.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
             {fieldErr('card6') && <p className="field-error">{fieldErr('card6')}</p>}
