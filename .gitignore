@@ -10,7 +10,9 @@ frontend/.vite/
 *.pkl
 *.joblib
 *.parquet
-backend/model/
+*.backup.ipynb
+# model artifacts stay untracked; the shared source module must be committed
+backend/model/*.pkl
 .DS_Store
 .pytest_cache/
 coverage/
