@@ -3,12 +3,12 @@
 Fraud-detection web app for a university ML course project, built on the
 IEEE-CIS fraud dataset (590,540 transactions, 435 columns, 3.5% fraud).
 
-**Current status: demo with a mock model.** The ML model is being finished
-by a teammate, so the app runs against a deterministic, rule-based
-`MockPredictor` behind a clean `Predictor` interface. Switching to the real
-model later is a single integration step — see "Integration phase" below
-and `docs/architecture.md`. The UI shows a visible **"Demo model"** banner
-whenever the mock is active (`is_mock: true`).
+**Current status: trained model integrated.** The app runs the exported
+LightGBM model (`RealPredictor`) behind a clean `Predictor` interface, with
+`PREDICTOR=real` as the default. The deterministic rule-based
+`MockPredictor` is still available with `PREDICTOR=mock` for development,
+and the UI shows a visible **"Demo model"** banner only while the mock is
+active (`is_mock: true`).
 
 Scores are **risk scores on a 0–1 scale, not probabilities of fraud**.
 Risk bands: Low < 0.35, Medium 0.35–< 0.70, High ≥ 0.70 (configurable, see
@@ -20,9 +20,11 @@ Risk bands: Low < 0.35, Medium 0.35–< 0.70, High ≥ 0.70 (configurable, see
   device, hour/day and get a risk level with plain-language reasons.
 - **Batch Upload** — score a CSV (max 5 MB / 1,000 rows), filter/sort the
   results and download them as CSV.
-- **Model Performance** — the teammate's notebook results: LightGBM
-  ROC-AUC 0.918, PR-AUC 0.606, Recall@1% 0.250 vs Decision Tree
-  0.801 / 0.379 / 0.215, per-fold charts and feature importances.
+- **Model Performance** — the notebook results: LightGBM (unweighted)
+  ROC-AUC 0.917, PR-AUC 0.606, precision 0.634 / recall 0.529 / F1 0.571
+  at a ~3.5% review budget (means over 5 forward-chaining months), vs
+  Decision Tree 0.801 / 0.379 / 0.461 / 0.381 / 0.414; per-fold charts,
+  weighted vs unweighted comparison and feature importances.
 - **How It Works, Limitations, Market, API Docs, About** — 10 pages total.
 
 ## Screenshots
@@ -85,7 +87,7 @@ for the real predictor.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PREDICTOR` | `mock` | `mock` (rule-based demo) or `real` (trained model — integration phase only; currently raises `NotImplementedError`) |
+| `PREDICTOR` | `real` | `real` (exported LightGBM model) or `mock` (rule-based demo) |
 | `PORT` | `8000` | Port FastAPI listens on |
 | `RISK_LOW_THRESHOLD` | `0.35` | Below this = Low |
 | `RISK_MEDIUM_THRESHOLD` | `0.70` | At/above this = High |
@@ -94,8 +96,7 @@ for the real predictor.
 
 ```bash
 uv run --project backend pytest backend/tests -q
-# 51 passed, 1 skipped (verified 2026-12-04; the skip checks the
-# "no frontend build" JSON root and is skipped once frontend/dist exists)
+# 57 passed (verified 2026-12-05)
 cd frontend && npm run build   # production build, must pass
 ```
 
@@ -103,7 +104,7 @@ Tests cover schema validation, every endpoint, batch CSV edge cases
 (empty / bad columns / >1,000 rows / invalid rows), and a reusable
 predictor-contract test (`backend/tests/test_predictor.py`,
 `check_predictor_contract`) that any `Predictor` implementation must pass —
-reuse it for `RealPredictor` in the integration phase.
+both `MockPredictor` and `RealPredictor` pass it.
 
 ## API
 
@@ -129,12 +130,12 @@ backend/
     predictor/
       base.py          # Predictor Protocol + PredictionResult (the seam)
       mock.py          # deterministic rule-based MockPredictor
-      real.py          # RealPredictor stub (NotImplementedError)
+      real.py          # RealPredictor (LightGBM model artifacts)
       __init__.py      # get_predictor() via PREDICTOR env var
     routers/predict.py # /api endpoints
     data/
-      samples.json     # 6 demo samples
-      model_info.json  # mock model info + real notebook metrics
+      samples.json     # 2 synthetic sample rows
+      model_info.json  # real model info and notebook metrics
   tests/               # pytest: schemas, API, batch, predictor contract
   pyproject.toml       # dependencies (uv)
   uv.lock              # locked dependency resolution
@@ -156,10 +157,10 @@ The app is a single Docker image (FastAPI serves the SPA + API on one
 port), so it deploys anywhere that runs a Docker image:
 
 - **Render** — New → Web Service → "Deploy an existing image" / or connect
-  the repo and pick Docker; `PORT` is set automatically, keep
-  `PREDICTOR=mock`.
+  the repo and pick Docker; `PORT` is set automatically, keep the default
+  `PREDICTOR=real`.
 - **Railway** — New Project → Deploy from GitHub repo; Railway detects the
-  Dockerfile; add `PREDICTOR=mock`.
+  Dockerfile; keep the default `PREDICTOR=real`.
 - **Hugging Face Spaces** — New Space → SDK "Docker", push the repo. Spaces
   route traffic to port **7860** by default: either set the Space variable
   `PORT=7860` or add `app_port: 7860` to the Space README metadata. The
@@ -170,12 +171,12 @@ Free tiers sleep / cold-start: the first request after idle can take
 model this will be longer). The health endpoint (`/api/health`) is the
 wake-up check; the frontend shows a loading state while waiting.
 
-## Integration phase (after the teammate delivers the model)
+## Model integration (completed)
 
-Teammate provides `backend/model/` (`preprocessor.pkl`, `model.pkl`,
-`columns.json`, `model_info.json`, SHAP background sample) and
-`features.py` (`Preprocessor`, `clean_and_create_features`), plus pinned
-requirements.
+The teammate delivered `backend/model/` (`preprocessor.pkl`, `model.pkl`,
+`columns.json`, `raw_schema.json`, `defaults.json`, `thresholds.json`,
+`model_info.json`) and `features.py` (`Preprocessor`,
+`clean_and_create_features`), plus pinned requirements.
 
 1. Implement `RealPredictor` in `backend/app/predictor/real.py`: load
    artifacts once at startup; apply `clean_and_create_features` →

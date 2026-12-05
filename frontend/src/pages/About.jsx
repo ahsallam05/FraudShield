@@ -1,5 +1,5 @@
 const TEAM = [
-  { role: 'ML teammate', text: 'Owns the model: feature work, training and validation on the IEEE-CIS dataset, and the real predictor that will replace the demo model.' },
+  { role: 'ML teammate', text: 'Owns the model: feature work, training and validation on the IEEE-CIS dataset, and the exported LightGBM model the app scores with.' },
   { role: 'App developer', text: 'Owns this web app: the FastAPI backend, the React frontend, the API contract between them, and deployment.' },
   { role: 'Course supervisor', text: 'Sets the project brief and reviews the methodology — validation design, metric choice and honest reporting of limits.' },
 ]
@@ -22,8 +22,8 @@ export default function About() {
           IEEE-CIS fraud-detection dataset — 590,540 transactions, of which 3.5% are fraud — and
           validated with forward-chaining monthly folds so the metrics reflect performance on
           future data. The app is built with a FastAPI backend and a React frontend, and the model
-          is deliberately swappable: the app ships now with a deterministic demo predictor, and
-          the trained model drops in behind the same interface later.
+          is deliberately swappable: the trained LightGBM model drops in behind the same
+          interface, with a deterministic demo predictor available for development.
         </p>
         <p className="mt-2 text-sm text-slate-700">
           The goal is not just a working demo, but a defensible one: honest metrics, explainable
@@ -47,7 +47,7 @@ export default function About() {
         <h2 id="data-heading" className="section-title">Data &amp; tools</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
           <li>Dataset: IEEE-CIS Fraud Detection (Kaggle), 590,540 rows, 435 columns, 3.5% fraud.</li>
-          <li>Model (planned): LightGBM gradient boosting, class-weighted for the imbalance.</li>
+          <li>Model: unweighted LightGBM gradient boosting (class weighting hurt PR-AUC).</li>
           <li>Backend: FastAPI + Pydantic v2, one Docker container serving the API and the frontend.</li>
           <li>Frontend: React + Vite + Tailwind CSS + Recharts, React Router for navigation.</li>
         </ul>

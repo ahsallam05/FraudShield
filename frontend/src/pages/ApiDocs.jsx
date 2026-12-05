@@ -5,27 +5,27 @@ const ENDPOINTS = [
     request: null,
     response: `{
   "status": "ok",
-  "model_version": "mock-1.0.0",
-  "is_mock": true,
-  "predictor": "mock"
+  "model_version": "real-1.0.0",
+  "is_mock": false,
+  "predictor": "real"
 }`,
   },
   {
     method: 'GET', path: '/api/samples', title: 'Sample transactions',
-    description: 'Returns a small set of real transactions from the dataset, each with its id and label, for trying out the form.',
+    description: 'Returns the two synthetic sample transactions used by the form, each with its id and label.',
     request: null,
     response: `{
-  "model_version": "mock-1.0.0",
-  "is_mock": true,
-  "count": 6,
+  "model_version": "real-1.0.0",
+  "is_mock": false,
+  "count": 2,
   "samples": [
     {
-      "id": "2987000",
-      "label": "legitimate",
-      "TransactionAmt": 68.5,
+      "id": 1,
+      "label": "SYNTHETIC example (not a Kaggle row)",
+      "TransactionAmt": 249.99,
       "ProductCD": "W",
       "card4": "visa",
-      "card6": "debit"
+      "card6": "credit"
     }
   ]
 }`,
@@ -34,26 +34,32 @@ const ENDPOINTS = [
     method: 'POST', path: '/api/predict', title: 'Score one transaction',
     description: 'Send a transaction as JSON and get back a risk score (0–1), a Low / Medium / High risk level, and the top reasons behind the score.',
     request: `{
-  "TransactionAmt": 129.99,
-  "ProductCD": "W",
-  "card4": "visa",
-  "card6": "debit",
-  "P_emaildomain": "gmail.com",
-  "DeviceType": "desktop",
-  "hour": 14,
-  "day_of_week": 2
+  "TransactionAmt": 500,
+  "ProductCD": "C",
+  "card4": "discover",
+  "card6": "charge card",
+  "P_emaildomain": "protonmail.com",
+  "DeviceType": "mobile",
+  "hour": 9,
+  "day_of_week": 3
 }`,
     response: `{
-  "model_version": "mock-1.0.0",
-  "is_mock": true,
-  "score": 0.42,
-  "risk_band": "medium",
+  "model_version": "real-1.0.0",
+  "is_mock": false,
+  "score": 0.7116,
+  "risk_band": "high",
   "top_reasons": [
     {
-      "feature": "TransactionAmt",
-      "label": "Transaction amount is unusually high",
+      "feature": "P_emaildomain",
+      "label": "Purchaser email domain",
       "direction": "increases",
-      "impact": 0.18
+      "impact": 1.0085
+    },
+    {
+      "feature": "TransactionAmt",
+      "label": "Transaction amount",
+      "direction": "increases",
+      "impact": 0.8434
     }
   ],
   "transaction": { "...": "the transaction as received" }
@@ -65,19 +71,19 @@ const ENDPOINTS = [
     request: `curl -X POST http://localhost:8000/api/predict/batch \\
   -F "file=@transactions.csv"`,
     response: `{
-  "model_version": "mock-1.0.0",
-  "is_mock": true,
+  "model_version": "real-1.0.0",
+  "is_mock": false,
   "summary": {
-    "total": 120,
-    "low": 96,
-    "medium": 18,
-    "high": 6,
-    "mean_score": 0.21
+    "total": 3,
+    "low": 1,
+    "medium": 0,
+    "high": 1,
+    "mean_score": 0.359
   },
   "results": [
     {
       "row_index": 0,
-      "score": 0.12,
+      "score": 0.0062,
       "risk_band": "low",
       "top_reasons": [],
       "transaction": { "...": "row 0 as a transaction" },
@@ -91,14 +97,20 @@ const ENDPOINTS = [
     description: 'Returns details about the model: type, training period, per-fold metrics, the weighted vs. unweighted comparison, top feature importances and limitations. Fields are rendered defensively — the frontend handles missing fields gracefully.',
     request: null,
     response: `{
-  "model_version": "mock-1.0.0",
-  "is_mock": true,
-  "model_type": "LightGBM (mock placeholder)",
-  "training_period": "2017-11 – 2018-05",
-  "metrics": { "roc_auc": 0.918, "pr_auc": 0.606, "recall_at_1pct": 0.25 },
-  "folds": [ { "fold": "Fold 1", "roc_auc": 0.91, "pr_auc": 0.59 } ],
-  "weighted_vs_unweighted": { "...": "per-approach metrics" },
-  "top_features": [ { "feature": "V12", "importance": 0.08 } ],
+  "model_version": "real-1.0.0",
+  "is_mock": false,
+  "model_type": "LightGBM (unweighted, real)",
+  "training_period": "IEEE-CIS months 0-4, validated on months 1-5",
+  "metrics": {
+    "roc_auc": 0.9175,
+    "pr_auc": 0.6056,
+    "precision": 0.6337,
+    "recall": 0.5286,
+    "f1": 0.5714
+  },
+  "per_fold": [ { "month": 1, "roc_auc": 0.9091, "pr_auc": 0.6012 } ],
+  "variant_metrics": { "...": "unweighted/weighted means and std devs" },
+  "top_features": [ { "feature": "V257", "importance": 0.0502 } ],
   "limitations": [ "..." ]
 }`,
   },

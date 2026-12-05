@@ -18,17 +18,69 @@ function fmt(value, digits = 3) {
   return (Math.round((value + Number.EPSILON) * factor) / factor).toFixed(digits)
 }
 
+function fmtMeanStd(mean, std, digits = 3) {
+  if (typeof mean !== 'number') return '—'
+  if (typeof std !== 'number') return fmt(mean, digits)
+  return `${fmt(mean, digits)} ± ${fmt(std, digits)}`
+}
+
 function pick(obj, keys) {
   if (!obj || typeof obj !== 'object') return undefined
   for (const k of keys) if (obj[k] !== undefined && obj[k] !== null) return obj[k]
   return undefined
 }
 
-// Each weighted/unweighted entry nests its model metrics, e.g.
-// { lightgbm: {...}, decision_tree: {...}, is_mock: true }.
-function approachMetrics(entry) {
-  if (!entry || typeof entry !== 'object') return {}
-  return entry.lightgbm || entry
+// Precision and recall are measured at the project's review budget: about 3.5%
+// of transactions are sent to review (thresholds.json review_fraction).
+const REVIEW_BUDGET = '~3.5%'
+
+// variant_metrics entries in display order: key -> fallback label
+const VARIANTS = [
+  ['decision_tree_unweighted', 'Decision Tree (unweighted)'],
+  ['decision_tree_weighted', 'Decision Tree (weighted)'],
+  ['lightgbm_unweighted', 'LightGBM (unweighted)'],
+  ['lightgbm_weighted', 'LightGBM (weighted)'],
+]
+
+const METRICS = [
+  ['roc_auc', 'ROC-AUC', ['roc_auc', 'mean_roc_auc', 'rocAUC']],
+  ['pr_auc', 'PR-AUC', ['pr_auc', 'mean_pr_auc', 'prAUC']],
+  ['precision', 'Precision', ['precision', 'mean_precision']],
+  ['recall', 'Recall', ['recall', 'mean_recall']],
+  ['f1', 'F1', ['f1', 'mean_f1']],
+]
+
+function buildComparison(info) {
+  const variants = info?.variant_metrics
+  if (variants && typeof variants === 'object') {
+    return VARIANTS.filter(([key]) => variants[key]).map(([key, fallback]) => ({
+      key,
+      label: variants[key].label || fallback,
+      mean: variants[key].mean || {},
+      std: variants[key].std || {},
+      is_mock: variants[key].is_mock,
+    }))
+  }
+  // Older payloads nest the comparison under weighted_vs_unweighted.
+  const raw = info?.weighted_vs_unweighted
+  if (!raw || typeof raw !== 'object') return []
+  const rows = []
+  for (const group of ['unweighted', 'weighted']) {
+    const entry = raw[group]
+    if (!entry || typeof entry !== 'object') continue
+    for (const [model, label] of [['decision_tree', 'Decision Tree'], ['lightgbm', 'LightGBM']]) {
+      const m = entry[model]
+      if (!m || typeof m !== 'object') continue
+      rows.push({
+        key: `${model}_${group}`,
+        label: `${label} (${group})`,
+        mean: m,
+        std: { roc_auc: m.std_roc_auc, pr_auc: m.std_pr_auc },
+        is_mock: entry.is_mock,
+      })
+    }
+  }
+  return rows
 }
 
 export default function ModelPerformance() {
@@ -65,9 +117,10 @@ export default function ModelPerformance() {
       fold: f.month != null ? `Month ${f.month}` : f.fold ?? f.name ?? `Fold ${i + 1}`,
       roc_auc: pick(f, ['roc_auc', 'rocAUC', 'auc']),
       pr_auc: pick(f, ['pr_auc', 'prAUC', 'average_precision', 'ap']),
-      recall_at_1pct: pick(f, ['recall_at_1pct', 'recall_at_1', 'recall@1%']),
     }))
   }, [info])
+
+  const comparison = useMemo(() => buildComparison(info), [info])
 
   const importances = useMemo(() => {
     if (!info) return []
@@ -82,15 +135,14 @@ export default function ModelPerformance() {
       .slice(0, 15)
   }, [info])
 
-  const comparison = useMemo(() => {
-    if (!info) return null
-    return info.weighted_vs_unweighted || info.class_weight_comparison || info.weighting_comparison || null
-  }, [info])
-
   const overall = info?.metrics?.lightgbm || info?.overall_metrics || info?.metrics || info || {}
+  const spread = info?.variant_metrics?.lightgbm_unweighted?.std || {}
   const rocAuc = pick(overall, ['mean_roc_auc', 'roc_auc', 'rocAUC', 'auc'])
   const prAuc = pick(overall, ['mean_pr_auc', 'pr_auc', 'prAUC', 'average_precision'])
-  const recall = pick(overall, ['mean_recall_at_1pct', 'recall_at_1pct', 'recall_at_1', 'recall@1%'])
+  const precision = pick(overall, ['mean_precision', 'precision'])
+  const recall = pick(overall, ['mean_recall', 'recall'])
+  const f1 = pick(overall, ['mean_f1', 'f1'])
+  const foldCount = folds.length
 
   if (loading) return <Loading message="Loading model performance…" />
   if (error) return <ErrorState title="Could not load model performance" message={error} onRetry={load} />
@@ -114,30 +166,41 @@ export default function ModelPerformance() {
 
       <section aria-labelledby="metrics-heading">
         <h2 id="metrics-heading" className="section-title">Headline metrics</h2>
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <MetricCard
             label="ROC-AUC"
             value={fmt(rocAuc)}
             hint="How well the model ranks fraud above legitimate transactions (1.0 is perfect)."
-            footnote={folds.length ? `Mean across ${folds.length} folds.` : undefined}
+            footnote={foldCount ? `${fmt(spread.roc_auc)} std across ${foldCount} folds.` : undefined}
           />
           <MetricCard
             label="PR-AUC"
             value={fmt(prAuc)}
             hint="Precision–recall area — the more informative metric when only 3.5% of transactions are fraud."
+            footnote={foldCount ? `${fmt(spread.pr_auc)} std across ${foldCount} folds.` : undefined}
           />
           <MetricCard
-            label="Recall @ 1% alert rate"
+            label={`Precision @ ${REVIEW_BUDGET} review budget`}
+            value={fmt(precision)}
+            hint="Of the transactions flagged for review, the share that are actually fraud."
+          />
+          <MetricCard
+            label={`Recall @ ${REVIEW_BUDGET} review budget`}
             value={fmt(recall)}
-            hint="Share of fraud caught when only the riskiest 1% of transactions are flagged for review."
+            hint="Of all fraud, the share caught when only the riskiest transactions go to review."
+          />
+          <MetricCard
+            label={`F1 @ ${REVIEW_BUDGET} review budget`}
+            value={fmt(f1)}
+            hint="Harmonic mean of precision and recall at the review budget."
           />
         </div>
-        {rocAuc === undefined && prAuc === undefined && recall === undefined && (
-          <p className="mt-3 text-sm text-slate-500">
-            The backend did not report headline metrics in a recognised field. Per-fold details
-            below may still be available.
-          </p>
-        )}
+        <p className="mt-3 text-sm text-slate-600">
+          Precision and recall are measured at the project&apos;s review budget: roughly 3.5% of
+          transactions are flagged for review, not 1% or 50%. At that capacity, precision is the
+          share of flagged transactions that are fraud and recall is the share of all fraud that is
+          caught — so the numbers describe a realistic review queue rather than an idealised one.
+        </p>
       </section>
 
       <section className="card" aria-labelledby="folds-heading">
@@ -169,8 +232,7 @@ export default function ModelPerformance() {
                   <tr className="border-b border-slate-200 text-slate-500">
                     <th scope="col" className="py-2 pr-3 font-medium">Fold</th>
                     <th scope="col" className="py-2 pr-3 font-medium">ROC-AUC</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">PR-AUC</th>
-                    <th scope="col" className="py-2 font-medium">Recall @ 1%</th>
+                    <th scope="col" className="py-2 font-medium">PR-AUC</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -178,8 +240,7 @@ export default function ModelPerformance() {
                     <tr key={String(f.fold)} className="border-b border-slate-100">
                       <td className="py-2 pr-3 font-medium">{f.fold}</td>
                       <td className="py-2 pr-3">{fmt(f.roc_auc)}</td>
-                      <td className="py-2 pr-3">{fmt(f.pr_auc)}</td>
-                      <td className="py-2">{fmt(f.recall_at_1pct)}</td>
+                      <td className="py-2">{fmt(f.pr_auc)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -192,40 +253,45 @@ export default function ModelPerformance() {
       <section className="card" aria-labelledby="weighting-heading">
         <h2 id="weighting-heading" className="section-title">Weighted vs. unweighted training</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Only 3.5% of transactions are fraud, so the model can look accurate by almost never
-          flagging anything. Class weighting makes fraud errors cost more during training, so the
-          model actually learns to catch fraud.
+          Only 3.5% of transactions are fraud, so class weighting makes each fraud case count more
+          during training. It helped the Decision Tree but hurt LightGBM — so the app ships the
+          unweighted model.
         </p>
-        {comparison ? (
+        {comparison.length > 0 ? (
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[480px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
                   <th scope="col" className="py-2 pr-3 font-medium">Approach</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">ROC-AUC</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">PR-AUC</th>
-                  <th scope="col" className="py-2 font-medium">Recall @ 1%</th>
+                  {METRICS.map(([key, label]) => (
+                    <th key={key} scope="col" className="py-2 pr-3 font-medium">{label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(comparison).map(([name, m]) => (
-                  <tr key={name} className="border-b border-slate-100">
-                    <td className="py-2 pr-3 font-medium capitalize">
-                      {name.replace(/_/g, ' ')}
-                      {m?.is_mock && (
+                {comparison.map((row) => (
+                  <tr key={row.key} className="border-b border-slate-100">
+                    <td className="py-2 pr-3 font-medium">
+                      {row.label}
+                      {row.is_mock && (
                         <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
                           mock estimate
                         </span>
                       )}
                     </td>
-                    <td className="py-2 pr-3">{fmt(pick(approachMetrics(m), ['mean_roc_auc', 'roc_auc', 'rocAUC']))}</td>
-                    <td className="py-2 pr-3">{fmt(pick(approachMetrics(m), ['mean_pr_auc', 'pr_auc', 'prAUC']))}</td>
-                    <td className="py-2">{fmt(pick(approachMetrics(m), ['mean_recall_at_1pct', 'recall_at_1pct', 'recall_at_1']))}</td>
+                    {METRICS.map(([key, , aliases]) => (
+                      <td key={key} className="py-2 pr-3">
+                        {fmtMeanStd(pick(row.mean, aliases), row.std?.[key])}
+                      </td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
-            {Object.values(comparison).some((m) => m?.is_mock) && (
+            <p className="mt-2 text-xs text-slate-500">
+              Mean ± standard deviation across the five forward-chaining validation months.
+            </p>
+            {comparison.some((row) => row.is_mock) && (
               <p className="mt-2 text-xs text-amber-800">
                 Rows marked “mock estimate” are illustrative placeholders, not measured notebook
                 results.
@@ -239,6 +305,19 @@ export default function ModelPerformance() {
             publishes them.
           </p>
         )}
+        <div className="mt-4 space-y-2 text-sm text-slate-700">
+          <p>
+            Class weighting improved the Decision Tree&apos;s PR-AUC in 4 of 5 months (0.388 vs
+            0.379 unweighted), but it lowered LightGBM&apos;s in all 5 months (0.572 vs 0.606
+            unweighted), so the shipped model is the unweighted LightGBM.
+          </p>
+          <p>
+            Weighting tells the model to treat a missed fraud as costlier than a false alarm, which
+            helps a single tree focus on the rare class. For a boosted ensemble it distorts the
+            probabilities each round is fitted on, so the model ends up worse at ranking fraud —
+            weighting is not a free win.
+          </p>
+        </div>
       </section>
 
       <section className="card" aria-labelledby="features-heading">

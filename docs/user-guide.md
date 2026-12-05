@@ -7,9 +7,9 @@ FraudShield screens e-commerce transactions and gives each one a
 It is a university course project built on the IEEE-CIS dataset
 (590,540 transactions, 3.5% fraud).
 
-> **Demo model.** The app currently runs a rule-based demo model, not
-> the trained LightGBM model. Scores are risk scores, **not**
-> probabilities of fraud, and a High risk level is not proof of fraud.
+> **Risk score, not probability.** The app runs the trained LightGBM
+> model. Scores are risk scores — a ranking of risk, **not**
+> probabilities of fraud — and a High risk level is not proof of fraud.
 > A human reviewer should always make the final decision.
 
 ## Check a single transaction
@@ -37,16 +37,17 @@ It is a university course project built on the IEEE-CIS dataset
 
 ## Read the model performance
 
-**Model Performance** shows the metrics from the teammate's notebook:
-LightGBM ROC-AUC 0.918, PR-AUC 0.606, Recall@1% 0.250, against a
-Decision Tree baseline (0.801 / 0.379 / 0.215), with a per-month chart
+**Model Performance** shows the metrics from the notebook: LightGBM
+(unweighted) ROC-AUC 0.917, PR-AUC 0.606, precision 0.634, recall 0.529
+and F1 0.571, against a Decision Tree baseline, with a per-month chart
 for the five validation months and the most important features.
 
-- **Recall@1%** means: if analysts can only review the riskiest 1%
-  of transactions, about 25% of all fraud is in that group.
-- The weighted-vs-unweighted table's "weighted" column is a labelled
-  mock placeholder — those numbers were not measured. The unweighted
-  numbers are the real notebook baseline.
+- Precision and recall are measured at a ~3.5% review budget: if about
+  3.5% of transactions go to review, precision is the share of those
+  flagged that are fraud and recall is the share of all fraud caught.
+- Weighting helped the Decision Tree but hurt LightGBM (PR-AUC 0.572 vs
+  0.606 unweighted), so the shipped model is unweighted. The table shows
+  mean ± standard deviation across the five folds.
 
 ## How it works
 

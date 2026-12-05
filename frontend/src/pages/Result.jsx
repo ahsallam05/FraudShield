@@ -26,7 +26,7 @@ const NEXT_STEPS = {
   },
   high: {
     heading: 'What this means',
-    text: 'This transaction shares several features with fraudulent transactions in the training data. Treat it as a strong signal to investigate — but remember it is still a risk indicator, not proof of fraud.',
+    text: 'Several factors raised this transaction\u2019s score. Treat that as a strong signal to investigate — but remember it is still a risk indicator, not proof of fraud.',
     actions: ['Hold the transaction and send it for manual review.', 'Contact the customer through a trusted channel to confirm the order.', 'Do not accuse the customer of fraud — the model can be wrong, and a high score alone is not evidence.'],
   },
 }
@@ -89,9 +89,10 @@ export default function Result() {
       </section>
 
       <section className="card" aria-labelledby="reasons-heading">
-        <h2 id="reasons-heading" className="section-title">Why this score? Top reasons</h2>
+        <h2 id="reasons-heading" className="section-title">Main factors that raised this score</h2>
         <p className="mt-1 text-sm text-slate-600">
-          These are the features that pushed the score up or down the most for this transaction.
+          These are the fields whose values are most associated with higher risk in the training
+          data — they raised this score, but they are not proof of fraud.
         </p>
         <div className="mt-4">
           <ReasonList reasons={result.top_reasons} />
@@ -122,7 +123,7 @@ export default function Result() {
       )}
 
       <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
-        <strong>Disclaimer:</strong> this is a risk indicator from a demonstration model, not a
+        <strong>Disclaimer:</strong> this is a risk indicator from the trained model, not a
         verdict and not a probability of fraud. A human reviewer should make the final decision,
         especially for medium- and high-risk transactions.
       </p>

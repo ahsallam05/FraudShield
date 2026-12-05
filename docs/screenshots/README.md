@@ -1,6 +1,6 @@
 # Screenshots
 
-Generated with Playwright from the running app on 2026-12-04.
+Generated with Playwright from the running app on 2026-12-05.
 
 Canonical desktop captures used in the top-level README:
 
@@ -12,8 +12,9 @@ Canonical desktop captures used in the top-level README:
 
 `audit/` contains the responsive verification matrix: every page at 375,
 768 and 1280 px, plus the mobile menu and the backend-offline error state.
-They were captured against the Vite dev server with the mock predictor;
-`batch.png`, `result.png` and `performance.png` show populated states.
+They were captured against the Vite dev server with the real (LightGBM)
+predictor; `batch.png`, `result.png` and `performance.png` show populated
+states.
 
 To regenerate, run the app (`docker compose up` or the local instructions in
 the README) and capture the same pages at desktop width.

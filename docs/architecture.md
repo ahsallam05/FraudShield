@@ -49,12 +49,14 @@ class Predictor(Protocol):
   fixed impacts; the result is clamped to [0.01, 0.99] and the band is
   derived from `config.band_for_score()`, so the band can never drift
   from the configured thresholds.
-- `RealPredictor` (`predictor/real.py`) is a stub that raises
-  `NotImplementedError` with a TODO. It is implemented in the integration
-  phase (see README) by loading the teammate's `preprocessor.pkl` /
-  `model.pkl` / `columns.json` and computing SHAP reasons.
+- `RealPredictor` (`predictor/real.py`) loads the exported
+  `preprocessor.pkl` / `model.pkl` / `columns.json` / `defaults.json` /
+  `thresholds.json` once at startup, merges each row over the defaults,
+  runs `clean_and_create_features` → `Preprocessor.transform` →
+  `predict_proba`, and derives the top reasons from LightGBM feature
+  contributions (`pred_contrib`, no `shap` package).
 - `get_predictor()` (`predictor/__init__.py`) selects the implementation
-  from the `PREDICTOR` env var (`mock` | `real`, default `mock`) and
+  from the `PREDICTOR` env var (`mock` | `real`, default `real`) and
   raises `ValueError` for anything else — a typo can never silently fall
   back to the mock.
 - The API layer, the UI and the tests never import a concrete predictor
@@ -85,17 +87,18 @@ class Predictor(Protocol):
 - `backend/app/config.py` — risk thresholds (env-overridable),
   `PREDICTOR`, `PORT`, batch limits, and the shared `band_for_score()`.
 - `backend/app/data/` — `samples.json` (6 labelled demo transactions),
-  `model_info.json` (mock model info wrapping the real notebook metrics:
-  LightGBM mean ROC-AUC 0.9175, PR-AUC 0.6056, Recall@1% 0.2495;
-  Decision Tree 0.8007/0.3789/0.2153; per-fold months 1–5).
+  `model_info.json` (real model info from the notebook: LightGBM mean
+  ROC-AUC 0.9175, PR-AUC 0.6056, precision 0.6337, recall 0.5286,
+  F1 0.5714 at the ~3.5% review budget; Decision Tree
+  0.8007/0.3789/0.4606/0.3812/0.4135; per-fold months 1–5).
 
 ## Frontend
 
 - React 18 + Vite 6 + React Router 6 + Tailwind 3 + Recharts 2.
 - `src/lib/api.js` calls relative `/api` (Vite proxies `/api` to
   `localhost:8000` in dev). No hardcoded API URL.
-- Shared `Layout` (nav + "Demo model" banner whenever any response has
-  `is_mock: true`) and 10 pages: Home, Check a Transaction, Result,
+- Shared `Layout` (nav + "Demo model" banner whenever the running
+  predictor reports `is_mock: true`) and 10 pages: Home, Check a Transaction, Result,
   Batch Upload, Model Performance, How It Works, Market & Competitors,
   Limitations, API Docs, About.
 - Model Performance and samples are fetched from the API, not hardcoded.
@@ -107,8 +110,9 @@ class Predictor(Protocol):
 The notebook used forward-chaining monthly folds (6 × 30-day blocks,
 train on past months, test on the next) so no future information leaks
 into training. The app's Model Performance page shows those per-fold
-numbers. The mock predictor itself has **not** been evaluated on the
-dataset — `model_info.json` says so explicitly.
+numbers. Precision and recall are measured at the ~3.5% review budget,
+and the shipped LightGBM is the unweighted variant — class weighting
+helped the Decision Tree but hurt LightGBM, so it was not used.
 
 ## Deployment
 
