@@ -1,0 +1,270 @@
+{
+  "dataset": "IEEE-CIS Fraud Detection (590,540 rows, 435 raw columns, 3.5% fraud)",
+  "is_mock": false,
+  "limitations": [
+    "Trained and validated on historical e-commerce transactions (calendar dates are not given in the dataset); fraud patterns, products and devices may have drifted.",
+    "Only five forward-chaining monthly test rounds were used, so uncertainty estimates are rough.",
+    "No hyper-parameter tuning and a single seed (42); both models could improve.",
+    "The best variant was chosen by mean PR-AUC on the same five test months, which introduces a mild selection effect.",
+    "Only one weight strength was tried for each model; full class weighting hurt LightGBM on PR-AUC.",
+    "Most features are anonymised, so they cannot be given business explanations.",
+    "No card-level or address-level aggregations or client UID reconstruction were used.",
+    "The review-budget threshold is a capacity rule, not a cost-optimised threshold.",
+    "Class weighting distorts predicted probabilities; scores are rankings, not calibrated fraud probabilities.",
+    "The original competition test set is unlabelled, so these scores are not comparable with Kaggle leaderboard scores.",
+    "The backend must reconstruct every raw column in raw_schema.json; omitted fields are treated as missing and can change the score."
+  ],
+  "metrics": {
+    "decision_tree": {
+      "mean_roc_auc": 0.8007,
+      "mean_pr_auc": 0.3789,
+      "legacy_mean_recall_at_1pct": 0.2153,
+      "mean_precision": 0.4606,
+      "mean_recall": 0.3812,
+      "mean_f1": 0.4135,
+      "per_fold": [
+        {
+          "month": 1,
+          "roc_auc": 0.813,
+          "pr_auc": 0.3975,
+          "legacy_recall_at_1pct": 0.2068
+        },
+        {
+          "month": 2,
+          "roc_auc": 0.8088,
+          "pr_auc": 0.408,
+          "legacy_recall_at_1pct": 0.2114
+        },
+        {
+          "month": 3,
+          "roc_auc": 0.7761,
+          "pr_auc": 0.3787,
+          "legacy_recall_at_1pct": 0.2206
+        },
+        {
+          "month": 4,
+          "roc_auc": 0.8115,
+          "pr_auc": 0.3668,
+          "legacy_recall_at_1pct": 0.2255
+        },
+        {
+          "month": 5,
+          "roc_auc": 0.794,
+          "pr_auc": 0.3433,
+          "legacy_recall_at_1pct": 0.2124
+        }
+      ]
+    },
+    "lightgbm": {
+      "mean_roc_auc": 0.9175,
+      "mean_pr_auc": 0.6056,
+      "legacy_mean_recall_at_1pct": 0.2495,
+      "mean_precision": 0.6337,
+      "mean_recall": 0.5286,
+      "mean_f1": 0.5714,
+      "per_fold": [
+        {
+          "month": 1,
+          "roc_auc": 0.9091,
+          "pr_auc": 0.6012,
+          "legacy_recall_at_1pct": 0.2401
+        },
+        {
+          "month": 2,
+          "roc_auc": 0.917,
+          "pr_auc": 0.647,
+          "legacy_recall_at_1pct": 0.2427
+        },
+        {
+          "month": 3,
+          "roc_auc": 0.9127,
+          "pr_auc": 0.5875,
+          "legacy_recall_at_1pct": 0.238
+        },
+        {
+          "month": 4,
+          "roc_auc": 0.9257,
+          "pr_auc": 0.6064,
+          "legacy_recall_at_1pct": 0.2657
+        },
+        {
+          "month": 5,
+          "roc_auc": 0.9228,
+          "pr_auc": 0.5858,
+          "legacy_recall_at_1pct": 0.2608
+        }
+      ]
+    }
+  },
+  "model_type": "LightGBM (unweighted, real)",
+  "note": "Real trained model and metrics from the notebook's last forward-chaining round. The backend should load model.pkl, preprocessor.pkl, columns.json, raw_schema.json and thresholds.json; is_mock is false for this real model file.",
+  "top_feature_importances_note": "Gain-based importances from the exported unweighted LightGBM; importance is the share of total gain across all features.",
+  "top_features": [
+    {
+      "feature": "V257",
+      "importance": 0.0502
+    },
+    {
+      "feature": "V258",
+      "importance": 0.0494
+    },
+    {
+      "feature": "C13",
+      "importance": 0.0444
+    },
+    {
+      "feature": "C1",
+      "importance": 0.0354
+    },
+    {
+      "feature": "card2",
+      "importance": 0.0299
+    },
+    {
+      "feature": "C14",
+      "importance": 0.028
+    },
+    {
+      "feature": "card1",
+      "importance": 0.0244
+    },
+    {
+      "feature": "D2",
+      "importance": 0.0238
+    },
+    {
+      "feature": "V243",
+      "importance": 0.0202
+    },
+    {
+      "feature": "TransactionAmt",
+      "importance": 0.0188
+    }
+  ],
+  "training_period": "IEEE-CIS training data, months 0-4 (30-day blocks); validated forward-chaining on months 1-5. The exported model is trained on months 0-4 and tested on month 5.",
+  "validation": "Forward-chaining monthly folds \u2014 each fold trains on past data and tests on the following month, so no future information leaks into training.",
+  "variant_metrics": {
+    "decision_tree_unweighted": {
+      "label": "Decision Tree (unweighted)",
+      "mean": {
+        "roc_auc": 0.8007,
+        "pr_auc": 0.3789,
+        "precision": 0.4606,
+        "recall": 0.3812,
+        "f1": 0.4135
+      },
+      "std": {
+        "roc_auc": 0.0157,
+        "pr_auc": 0.0255,
+        "precision": 0.0882,
+        "recall": 0.0122,
+        "f1": 0.0308
+      }
+    },
+    "decision_tree_weighted": {
+      "label": "Decision Tree (weighted)",
+      "mean": {
+        "roc_auc": 0.8253,
+        "pr_auc": 0.3879,
+        "precision": 0.4704,
+        "recall": 0.3902,
+        "f1": 0.4229
+      },
+      "std": {
+        "roc_auc": 0.0149,
+        "pr_auc": 0.0238,
+        "precision": 0.0864,
+        "recall": 0.027,
+        "f1": 0.035
+      }
+    },
+    "lightgbm_unweighted": {
+      "label": "LightGBM (unweighted)",
+      "mean": {
+        "roc_auc": 0.9175,
+        "pr_auc": 0.6056,
+        "precision": 0.6337,
+        "recall": 0.5286,
+        "f1": 0.5714
+      },
+      "std": {
+        "roc_auc": 0.0069,
+        "pr_auc": 0.0247,
+        "precision": 0.0934,
+        "recall": 0.0403,
+        "f1": 0.0274
+      }
+    },
+    "lightgbm_weighted": {
+      "label": "LightGBM (weighted)",
+      "mean": {
+        "roc_auc": 0.9096,
+        "pr_auc": 0.5724,
+        "precision": 0.6031,
+        "recall": 0.505,
+        "f1": 0.545
+      },
+      "std": {
+        "roc_auc": 0.0095,
+        "pr_auc": 0.0189,
+        "precision": 0.0733,
+        "recall": 0.0462,
+        "f1": 0.0168
+      }
+    }
+  },
+  "weighted_vs_unweighted": {
+    "unweighted": {
+      "is_mock": false,
+      "decision_tree": {
+        "mean_roc_auc": 0.8007,
+        "std_roc_auc": 0.0157,
+        "mean_pr_auc": 0.3789,
+        "std_pr_auc": 0.0255,
+        "legacy_mean_recall_at_1pct": 0.2153,
+        "legacy_std_recall_at_1pct": 0.0076,
+        "mean_precision": 0.4606,
+        "mean_recall": 0.3812,
+        "mean_f1": 0.4135
+      },
+      "lightgbm": {
+        "mean_roc_auc": 0.9175,
+        "std_roc_auc": 0.0069,
+        "mean_pr_auc": 0.6056,
+        "std_pr_auc": 0.0247,
+        "legacy_mean_recall_at_1pct": 0.2495,
+        "legacy_std_recall_at_1pct": 0.0128,
+        "mean_precision": 0.6337,
+        "mean_recall": 0.5286,
+        "mean_f1": 0.5714
+      },
+      "note": "Real 5-round means. Unweighted LightGBM is the best variant (PR-AUC 0.6056)."
+    },
+    "weighted": {
+      "is_mock": false,
+      "decision_tree": {
+        "mean_roc_auc": 0.8253,
+        "std_roc_auc": 0.0149,
+        "mean_pr_auc": 0.3879,
+        "std_pr_auc": 0.0238,
+        "legacy_mean_recall_at_1pct": 0.2045,
+        "legacy_std_recall_at_1pct": 0.0091,
+        "mean_precision": 0.4704,
+        "mean_recall": 0.3902,
+        "mean_f1": 0.4229
+      },
+      "lightgbm": {
+        "mean_roc_auc": 0.9096,
+        "std_roc_auc": 0.0095,
+        "mean_pr_auc": 0.5724,
+        "std_pr_auc": 0.0189,
+        "legacy_mean_recall_at_1pct": 0.2439,
+        "legacy_std_recall_at_1pct": 0.0104,
+        "mean_precision": 0.6031,
+        "mean_recall": 0.505,
+        "mean_f1": 0.545
+      },
+      "note": "Real 5-round means. Weighting had higher PR-AUC for the Decision Tree in 4/5 months (0.3879 vs 0.3789) but for LightGBM in 0/5 months (0.5724 vs 0.6056)."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "high": 0.16060367608229636,
+  "medium": 0.047802735769604456,
+  "review_fraction": 0.03504912241078918,
+  "high_percentile": 96.4951,
+  "medium_percentile": 90.0,
+  "rule": "High: score >= high; Medium: medium <= score < high; Low: score < medium",
+  "source": "Month 5 validation scores from the unweighted LightGBM trained on months 0-4"
+}

@@ -32,8 +32,10 @@ def clean_and_create_features(dataframe):
     text_columns = dataframe.select_dtypes(include=["object", "string", "category"]).columns
 
     for column in text_columns:
-        dataframe[column] = dataframe[column].apply(
-            lambda value: value.lower().strip() if isinstance(value, str) else value
+        dataframe[column] = (
+            dataframe[column]
+            .apply(lambda value: value.lower().strip() if isinstance(value, str) else value)
+            .astype(object)
         )
 
     # B. Count missing values in the original columns before adding new features.

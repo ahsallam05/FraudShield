@@ -13,6 +13,9 @@ frontend/.vite/
 *.backup.ipynb
 # model artifacts stay untracked; the shared source module must be committed
 backend/model/*.pkl
+# Small export artifacts needed by the app and Docker build.
+!backend/model/model.pkl
+!backend/model/preprocessor.pkl
 .DS_Store
 .pytest_cache/
 coverage/
