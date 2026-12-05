@@ -161,15 +161,21 @@ port), so it deploys anywhere that runs a Docker image:
   `PREDICTOR=real`.
 - **Railway** — New Project → Deploy from GitHub repo; Railway detects the
   Dockerfile; keep the default `PREDICTOR=real`.
+- **Heroku** — `heroku container:push web && heroku container:release web`.
+  The Basic dyno has **512 MB** of RAM; the container used **150 MB** after
+  one prediction and **170 MB** after a 1,000-row batch upload
+  (`docker stats`, measured 2026-12-05), so it fits with headroom.
 - **Hugging Face Spaces** — New Space → SDK "Docker", push the repo. Spaces
   route traffic to port **7860** by default: either set the Space variable
   `PORT=7860` or add `app_port: 7860` to the Space README metadata. The
   Dockerfile honours `PORT`, so no rebuild is needed.
 
 Free tiers sleep / cold-start: the first request after idle can take
-30–60+ s while the container wakes and the model loads (with the real
-model this will be longer). The health endpoint (`/api/health`) is the
-wake-up check; the frontend shows a loading state while waiting.
+30–60+ s while the container wakes and the model loads. Locally the
+container answers `/api/health` in ~8 s from `docker compose up` to the
+first 200 (measured 2026-12-05, warm image). The health endpoint
+(`/api/health`) is the wake-up check; the frontend shows a loading state
+while waiting.
 
 ## Model integration (completed)
 

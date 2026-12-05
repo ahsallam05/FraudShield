@@ -13,9 +13,12 @@ node_modules
 frontend/dist
 frontend/node_modules
 backend/.venv
-# Keep model artifacts (backend/model/*.pkl) in the context: the real
-# predictor loads them at runtime. Only raw datasets are excluded.
+# Keep model artifacts (backend/model/*.pkl, features.py, *.json) in the
+# context: the real predictor loads them at runtime. Only raw datasets
+# and the notebook are excluded.
 datasets
+notebook
+*.ipynb
 *.csv
 *.zip
 *.parquet
