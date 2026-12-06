@@ -2,20 +2,28 @@ import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { predictBatch } from '../lib/api.js'
 import { saveBatch, toCsv } from '../lib/batchStore.js'
+import { batchCsvFilename, downloadBlob } from '../lib/download.js'
+import { formatRowError } from '../lib/errors.js'
 import RiskBadge from '../components/RiskBadge.jsx'
 import Loading from '../components/Loading.jsx'
 import ErrorState from '../components/ErrorState.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import MetricCard from '../components/MetricCard.jsx'
+import StorageWarning from '../components/StorageWarning.jsx'
+import { useToastHelpers } from '../components/Toast.jsx'
 
 export default function BatchUpload() {
   const [file, setFile] = useState(null)
   const [dragOver, setDragOver] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState(null)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [error, setError] = useState(null) // { message, network? }
   const [data, setData] = useState(null)
+  const [savedBatch, setSavedBatch] = useState(null)
+  const [storageWarning, setStorageWarning] = useState(false)
   const [filterBand, setFilterBand] = useState('all')
   const inputRef = useRef(null)
+  const { error: toastError, success: toastSuccess } = useToastHelpers()
 
   const results = data?.results || []
 
@@ -26,58 +34,140 @@ export default function BatchUpload() {
     return rows.slice(0, 10)
   }, [results, filterBand])
 
-  function pickFile(f) {
+  async function pickFile(f) {
     if (!f) return
     if (!/\.csv$/i.test(f.name) && f.type !== 'text/csv') {
-      setError('Please choose a .csv file.')
+      setError({ message: 'Please choose a .csv file.' })
+      return
+    }
+    // Client-side CSV validation
+    try {
+      const text = await f.text()
+      const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0)
+      if (lines.length === 0) {
+        setError({ message: 'CSV file is empty.' })
+        return
+      }
+      if (lines.length > 1001) { // 1000 rows + header
+        setError({ message: `CSV has ${lines.length - 1} rows, exceeding the limit of 1,000.` })
+        return
+      }
+      // Check for TransactionAmt header (case-insensitive)
+      const headers = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/^"|"$/g, ''))
+      if (!headers.includes('transactionamt')) {
+        setError({ message: "CSV is missing the required 'TransactionAmt' column." })
+        return
+      }
+    } catch (e) {
+      setError({ message: `Could not read CSV: ${e.message}` })
       return
     }
     setFile(f)
+    setData(null)
+    setSavedBatch(null)
+    setStorageWarning(false)
     setError(null)
   }
 
   async function upload() {
     if (!file) {
-      setError('Choose a CSV file first.')
+      setError({ message: 'Choose a CSV file first.' })
       return
     }
     setUploading(true)
+    setUploadProgress(0)
     setError(null)
     try {
-      const res = await predictBatch(file)
-      setData(res)
+      // Use XMLHttpRequest to get real upload progress
+      const res = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        const form = new FormData()
+        form.append('file', file)
+        
+        xhr.upload.addEventListener('progress', (event) => {
+          if (event.lengthComputable) {
+            const percent = Math.round((event.loaded / event.total) * 100)
+            setUploadProgress(percent)
+          }
+        })
+        
+        xhr.addEventListener('load', () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const data = JSON.parse(xhr.responseText)
+              resolve(data)
+            } catch {
+              reject(new Error('Invalid server response'))
+            }
+          } else {
+            let message = `Request failed with status ${xhr.status}`
+            try {
+              const data = JSON.parse(xhr.responseText)
+              message = data?.message || data?.detail || message
+            } catch {
+              // ignore
+            }
+            const err = new Error(message)
+            err.status = xhr.status
+            reject(err)
+          }
+        })
+        
+        xhr.addEventListener('error', () => {
+          reject(new Error('Could not reach the server. Check your connection and try again.'))
+        })
+        
+        xhr.addEventListener('timeout', () => {
+          reject(new Error('The server took too long to respond. Try again.'))
+        })
+        
+        xhr.timeout = 180000 // 180 seconds
+        xhr.open('POST', '/api/predict/batch')
+        xhr.send(form)
+      })
+      
+      setUploadProgress(100)
       // Save compact results in this browser (IndexedDB, last 10 batches).
-      await saveBatch({ filename: file.name, summary: res.summary, model_version: res.model_version, results: res.results })
+      const saved = await saveBatch({
+        filename: file.name,
+        summary: res.summary,
+        model_version: res.model_version,
+        results: res.results,
+      })
+      setData(res)
+      setSavedBatch(saved.batch)
+      setStorageWarning(!saved.persisted)
+      toastSuccess(`Batch scored: ${res.summary.total} transactions (${res.summary.low} low, ${res.summary.medium} medium, ${res.summary.high} high)`)
     } catch (e) {
-      setError(e.message || 'Batch upload failed.')
+      setError({ message: e.message || 'Batch upload failed.', network: Boolean(e.network) })
+      if (e.network) {
+        toastError(e.message || 'Could not reach the server. Check your connection and try again.')
+      }
     } finally {
       setUploading(false)
     }
   }
 
+  const batchQuery = savedBatch ? `?batch=${encodeURIComponent(savedBatch.id)}` : ''
+
   function downloadCsv() {
     const rows = filterBand === 'all' ? results : results.filter((r) => r.risk_band === filterBand)
     const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'fraudshield-batch-results.csv'
-    a.click()
-    URL.revokeObjectURL(url)
+    downloadBlob(batchCsvFilename(file?.name), blob)
   }
 
   const summary = data?.summary
+  const invalidCount = results.filter((r) => r.error || typeof r.score !== 'number').length
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="page-title">Batch upload</h1>
         <p className="page-subtitle">
-          Upload a CSV file with one transaction per row, using the same columns as a single
-          transaction (TransactionAmt, ProductCD, card4, card6, P_emaildomain, R_emaildomain,
-          DeviceType, hour, day_of_week). Each row is scored and returned with its risk level.
-          Up to 1,000 rows and 5 MB per file. Columns missing from the CSV stay missing, so
-          scores for those rows are based on the fields supplied.
+          Upload a CSV file with one transaction per row. Each row needs TransactionAmt,
+          ProductCD, card4 and card6; other fields are optional. Missing optional fields are
+          filled with typical defaults, so a partial row is scored as a nearby hypothetical
+          transaction. Up to 1,000 rows and 5 MB per file.
         </p>
       </div>
 
@@ -113,24 +203,69 @@ export default function BatchUpload() {
             onChange={(e) => pickFile(e.target.files?.[0])}
           />
         </div>
-        {error && <div className="mt-4"><ErrorState title="Upload problem" message={error} /></div>}
+        {error && (
+          <div className="mt-4">
+            <ErrorState
+              title="Upload problem"
+              message={error.message}
+              showDevHint={error.network}
+            />
+          </div>
+        )}
+        {storageWarning && !error && (
+          <div className="mt-4">
+            <StorageWarning>
+              This batch is available on this page until you reload. Open Results before
+              refreshing if you need the full table, or free up browser storage and upload again.
+            </StorageWarning>
+          </div>
+        )}
         <div className="mt-4 flex flex-wrap gap-3">
           <button type="button" className="btn-primary" onClick={upload} disabled={!file || uploading}>
             {uploading ? 'Scoring…' : 'Score batch'}
           </button>
           {file && (
-            <button type="button" className="btn-secondary" onClick={() => { setFile(null); setData(null); setError(null) }} disabled={uploading}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setFile(null)
+                setData(null)
+                setSavedBatch(null)
+                setStorageWarning(false)
+                setError(null)
+                if (inputRef.current) inputRef.current.value = ''
+              }}
+              disabled={uploading}
+            >
               Clear
             </button>
           )}
         </div>
-        {uploading && <Loading message="Scoring transactions…" />}
+        {uploading && (
+          <div className="mt-4" role="status" aria-live="polite">
+            <Loading message="Scoring transactions…" />
+            <div className="mt-3 h-2 w-full rounded-full bg-slate-200 overflow-hidden" aria-label="Upload progress">
+              <div
+                className="h-full bg-brand-600 transition-all duration-300 ease-out"
+                style={{ width: `${uploadProgress}%` }}
+                role="progressbar"
+                aria-valuenow={uploadProgress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              />
+            </div>
+            <p className="mt-1 text-sm text-slate-600 text-center">
+              {uploadProgress < 100 ? `Uploading… ${uploadProgress}%` : 'Processing on server…'}
+            </p>
+          </div>
+        )}
       </section>
 
       {!data && !uploading && (
         <EmptyState
           title="No batch results yet"
-          message="Upload a CSV file and press “Score batch”. A short summary will appear here, with a link to the full results."
+          message="Upload a CSV file and press “Score batch”. A short summary will appear here."
         />
       )}
 
@@ -138,11 +273,12 @@ export default function BatchUpload() {
         <>
           <section aria-labelledby="summary-heading">
             <h2 id="summary-heading" className="section-title">Summary</h2>
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
               <MetricCard label="Total rows" value={summary.total} />
               <MetricCard label="Low risk" value={summary.low} />
               <MetricCard label="Medium risk" value={summary.medium} />
               <MetricCard label="High risk" value={summary.high} />
+              <MetricCard label="Invalid rows" value={invalidCount} />
               <MetricCard
                 label="Mean risk score"
                 value={typeof summary.mean_score === 'number' ? summary.mean_score.toFixed(3) : '—'}
@@ -155,7 +291,7 @@ export default function BatchUpload() {
               </p>
             )}
             <p className="mt-3">
-              <Link to="/results" className="btn-primary">See full results →</Link>
+              <Link to={`/results${batchQuery}`} className="btn-primary">See full results →</Link>
             </p>
           </section>
 
@@ -197,18 +333,21 @@ export default function BatchUpload() {
                   <tbody>
                     {preview.map((r) => {
                       const tx = r.transaction || {}
+                      const rowError = r.error ? formatRowError(r.error) || 'Invalid row.' : null
                       return (
                         <tr key={r.row_index} className="border-b border-slate-100 align-top hover:bg-slate-50">
                           <td className="py-2.5 pr-3">
-                            <Link to={`/transaction/${r.row_index}`} className="font-semibold">{r.row_index}</Link>
+                            <Link to={`/transaction/${r.row_index}${batchQuery}`} className="font-semibold">{r.row_index + 1}</Link>
                           </td>
                           <td className="py-2.5 pr-3">{tx.TransactionAmt != null ? `$${Number(tx.TransactionAmt).toLocaleString()}` : '—'}</td>
                           <td className="py-2.5 pr-3">{tx.ProductCD || '—'}</td>
                           <td className="py-2.5 pr-3">{[tx.card4, tx.card6].filter(Boolean).join(' ') || '—'}</td>
                           <td className="py-2.5 pr-3 font-semibold">{typeof r.score === 'number' ? r.score.toFixed(3) : '—'}</td>
                           <td className="py-2.5 pr-3">
-                            {r.error ? (
-                              <span className="text-xs font-semibold text-red-600">Error: {r.error}</span>
+                            {rowError ? (
+                              <span className="block max-w-[16rem] text-xs font-semibold text-red-700" title={rowError}>
+                                {rowError}
+                              </span>
                             ) : (
                               <RiskBadge band={r.risk_band} />
                             )}
@@ -219,7 +358,7 @@ export default function BatchUpload() {
                   </tbody>
                 </table>
                 <p className="mt-3 text-sm text-slate-600">
-                  <Link to="/results">See full results →</Link>
+                  <Link to={`/results${batchQuery}`}>See full results →</Link>
                 </p>
               </div>
             )}

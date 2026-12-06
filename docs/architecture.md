@@ -5,7 +5,7 @@ FraudShield is a single-service full-stack app: a React SPA served by FastAPI, w
 ```mermaid
 flowchart LR
     User[User / browser] -->|HTTP| SPA[React SPA<br/>served by FastAPI]
-    SPA -->|fetch /api/*| API[FastAPI<br/>/api/health, /predict/batch, /model/info]
+    SPA -->|fetch /api/*| API[FastAPI<br/>/api/health, /predict/batch, /predict/batch/json, /model/info]
     API -->|Predictor protocol| Real[RealPredictor<br/>trained LightGBM model]
     API --> Data[(Static JSON<br/>model_info.json)]
 ```
@@ -48,7 +48,7 @@ class Predictor(Protocol):
 
 - `backend/app/main.py` — FastAPI app; 422 handler returns `{"errors": [{"field", "message"}]}`; global handler returns `{"error", "message"}` with no stack traces; CORS for localhost dev; serves `frontend/dist` at `/` with an SPA fallback that never shadows `/api` or `/docs`.
 - `backend/app/schemas.py` — Pydantic v2 `TransactionInput`: `TransactionAmt` (>0, ≤1,000,000, required), `ProductCD` (W/C/H/R/S), `card4` (visa/mastercard/american express/discover), `card6` (debit/credit/charge card), optional `P_emaildomain`, `R_emaildomain`, `DeviceType` (desktop/mobile), `hour` (0–23), `day_of_week` (0–6). Values are normalised case-insensitively; `extra="allow"` lets batch CSVs carry the other IEEE-CIS columns.
-- `backend/app/routers/predict.py` — the three `/api` endpoints. Batch upload parses CSV with pandas (max 5 MB / 1,000 rows, field `file`); per-row validation failures return `score: null` plus an `error` string and do not fail the batch; whole-file failures return 400 with `{"error", "message"}`.
+- `backend/app/routers/predict.py` — the four `/api` endpoints. CSV batch upload parses CSV with pandas (max 5 MB / 1,000 rows, field `file`); JSON batch scoring (`/api/predict/batch/json`) accepts `{"records": [...]}` up to 1,000 rows for re-scoring saved batches. Per-row validation failures return `score: null` plus an `error` string and do not fail the batch; whole-request failures return 400 with `{"error", "message"}`.
 - `backend/app/config.py` — risk thresholds (env-overridable), `PREDICTOR`, `PORT`, batch limits, and the shared `band_for_score()`.
 
 ## Frontend

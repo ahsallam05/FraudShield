@@ -1,7 +1,7 @@
 const DATASET_STATS = [
   { label: 'Transactions', value: '590,540' },
   { label: 'Fraud', value: '3.50%', note: '20,663 fraudulent transactions' },
-  { label: 'Columns', value: '433' },
+  { label: 'Raw columns', value: '435' },
   { label: 'Time span', value: '6 months', note: 'Six 30-day blocks, months 0–5' },
 ]
 
@@ -36,16 +36,14 @@ export default function About() {
       <section className="card" aria-labelledby="project-heading">
         <h2 id="project-heading" className="section-title">The project</h2>
         <p className="mt-2 text-sm text-slate-700">
-          FraudShield screens online transactions for fraud risk. The model is trained on the
-          IEEE-CIS fraud-detection dataset — 590,540 transactions, of which 3.5% are fraud — and
-          validated with forward-chaining monthly folds so the metrics reflect performance on
-          future data. The app is built with a FastAPI backend and a React frontend, and the model
-          is built around a clean predictor interface, with the trained LightGBM model
-          scoring transactions behind it.
+          FraudShield screens batches of online transactions for fraud risk. The model is trained
+          on the IEEE-CIS fraud-detection dataset — 590,540 transactions, of which 3.5% are fraud —
+          and validated with forward-chaining monthly folds, so metrics reflect performance on
+          future data. The app is built with a FastAPI backend and a React frontend.
         </p>
         <p className="mt-2 text-sm text-slate-700">
-          The goal is not just a working app, but a defensible one: honest metrics, explainable
-          scores, and limitations stated up front.
+          The goal is a defensible tool: honest metrics, explainable scores and limits stated up
+          front.
         </p>
       </section>
 
@@ -101,12 +99,11 @@ export default function About() {
         <div className="card mt-4">
           <h3 className="text-base font-semibold text-slate-900">Why the split is by month, not random</h3>
           <p className="mt-2 text-sm text-slate-700">
-            Fraud patterns change over time, so a random train/test split would flatter the model:
-            it could memorise patterns from the same period it is tested on. Instead the data is cut
-            into six 30-day blocks and validated with forward chaining — train on earlier months,
-            test on the next month, then roll the window forward. The reported metrics therefore
-            reflect how the model would have performed on transactions it had genuinely never seen,
-            in the order they happened.
+            Fraud patterns change over time, so a random split would flatter the model by testing
+            it on the same period it learned from. Instead the data is cut into six 30-day blocks
+            and validated forward-chaining: train on earlier months, test on the next, then roll
+            forward. The metrics therefore reflect transactions the model had genuinely never
+            seen, in the order they happened.
           </p>
         </div>
 

@@ -16,7 +16,9 @@ Results are kept in this browser only (IndexedDB, last 10 batches). Your marks a
 
 ## Screenshots
 
-Screenshots were removed and will be retaken from the running app (`docs/screenshots/` — Home, Batch Upload, Model Performance).
+| Home | Batch Upload | Model Performance |
+|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Batch Upload](docs/screenshots/batch.png) | ![Model Performance](docs/screenshots/performance.png) |
 
 ## Run it
 
@@ -41,7 +43,7 @@ docker compose up --build   # app at http://localhost:8000
 docker compose down
 ```
 
-The Dockerfile is multi-stage (Node build → Python 3.12-slim runtime), runs as a non-root user, honours `PORT`, and health-checks `/api/health`. The image was built and run locally (951 MB, healthy). The runtime includes `libgomp1` for LightGBM.
+The Dockerfile is multi-stage (Node build → Python 3.12-slim runtime), runs as a non-root user, honours `PORT`, and health-checks `/api/health`. The slim image builds with `uv` mounted at build time (`132 MB` compressed / `577 MB` unpacked, healthy). The runtime includes `libgomp1` for LightGBM.
 
 ## Environment variables
 
@@ -58,6 +60,7 @@ All endpoints under `/api`; interactive docs at `/docs`. Full contract in [`docs
 
 - `GET /api/health`
 - `POST /api/predict/batch` — CSV upload (field `file`)
+- `POST /api/predict/batch/json` — JSON batch scoring (`{"records": [...]}` for re-scoring)
 - `GET /api/model/info` — model metrics, per-fold results, limitations
 
 Every response carries `model_version` and `is_mock` (always `false`).
@@ -74,9 +77,7 @@ backend/
       base.py          # Predictor Protocol + PredictionResult
       real.py          # RealPredictor (LightGBM model artifacts)
       __init__.py      # get_predictor(), real only
-    routers/predict.py # the 3 /api endpoints
-    data/
-      model_info.json  # model info and notebook metrics
+    routers/predict.py # the 4 /api endpoints
   model/               # model.joblib, preprocessor.joblib, columns.json,
                        # raw_schema.json, thresholds.json, defaults.json,
                        # model_info.json, features.py

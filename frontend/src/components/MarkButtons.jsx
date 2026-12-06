@@ -10,10 +10,10 @@ export default function MarkButtons({ value, onChange, disabled }) {
         aria-pressed={value === 'fraud'}
         disabled={disabled}
         onClick={() => onChange(value === 'fraud' ? null : 'fraud')}
-        className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           value === 'fraud'
-            ? 'border-red-600 bg-red-600 text-white'
-            : 'border-red-300 bg-white text-red-700 hover:bg-red-50'
+            ? 'border-red-700 bg-red-700 text-white'
+            : 'border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-700 dark:bg-slate-800 dark:hover:bg-red-900/30 dark:text-red-400'
         }`}
       >
         Fraud
@@ -23,10 +23,10 @@ export default function MarkButtons({ value, onChange, disabled }) {
         aria-pressed={value === 'legitimate'}
         disabled={disabled}
         onClick={() => onChange(value === 'legitimate' ? null : 'legitimate')}
-        className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+        className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           value === 'legitimate'
-            ? 'border-green-600 bg-green-600 text-white'
-            : 'border-green-300 bg-white text-green-700 hover:bg-green-50'
+            ? 'border-green-700 bg-green-700 text-white'
+            : 'border-green-300 bg-white text-green-700 hover:bg-green-50 dark:border-green-700 dark:bg-slate-800 dark:hover:bg-green-900/30 dark:text-green-400'
         }`}
       >
         Legitimate
@@ -37,7 +37,7 @@ export default function MarkButtons({ value, onChange, disabled }) {
           disabled={disabled}
           onClick={() => onChange(null)}
           aria-label="Clear your mark"
-          className="rounded-full border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
         >
           Clear
         </button>

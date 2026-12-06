@@ -92,7 +92,7 @@ export default function ModelPerformance() {
     try {
       setInfo(await getModelInfo())
     } catch (e) {
-      setError(e.message || 'Could not load model information.')
+      setError({ message: e.message || 'Could not load model information.', network: Boolean(e.network) })
     } finally {
       setLoading(false)
     }
@@ -120,6 +120,15 @@ export default function ModelPerformance() {
 
   const comparison = useMemo(() => buildComparison(info), [info])
 
+  const topFeatures = useMemo(() => {
+    if (!Array.isArray(info?.top_features)) return []
+    return info.top_features
+      .filter((f) => f && typeof f.feature === 'string' && typeof f.importance === 'number')
+      .slice(0, 10)
+  }, [info])
+
+  const featureMax = topFeatures.reduce((max, f) => Math.max(max, f.importance), 0)
+
   const overall = info?.metrics?.lightgbm || info?.overall_metrics || info?.metrics || info || {}
   const spread = info?.variant_metrics?.lightgbm_unweighted?.std || {}
   const rocAuc = pick(overall, ['mean_roc_auc', 'roc_auc', 'rocAUC', 'auc'])
@@ -130,8 +139,28 @@ export default function ModelPerformance() {
   const foldCount = folds.length
 
   if (loading) return <Loading message="Loading model performance…" />
-  if (error) return <ErrorState title="Could not load model performance" message={error} onRetry={load} />
-  if (!info) return <EmptyState title="No model information available" message="The backend returned no model details." actionLabel="Try again" actionTo="/performance" />
+  if (error) {
+    return (
+      <ErrorState
+        headingLevel={1}
+        title="Could not load model performance"
+        message={error.message}
+        showDevHint={error.network}
+        onRetry={load}
+      />
+    )
+  }
+  if (!info) {
+    return (
+      <EmptyState
+        headingLevel={1}
+        title="No model information available"
+        message="The backend returned no model details."
+        actionLabel="Try again"
+        onAction={load}
+      />
+    )
+  }
 
   return (
     <div className="space-y-8">
@@ -200,13 +229,34 @@ export default function ModelPerformance() {
             <div className="mt-4 h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={folds} margin={{ top: 8, right: 16, bottom: 8, left: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="fold" />
-                  <YAxis domain={[0, 1]} />
-                  <Tooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="roc_auc" name="ROC-AUC" stroke="#4f46e5" strokeWidth={2} dot />
-                  <Line type="monotone" dataKey="pr_auc" name="PR-AUC" stroke="#059669" strokeWidth={2} dot />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis
+                    dataKey="fold"
+                    tick={{ fill: 'var(--chart-axis)', fontSize: 12 }}
+                    tickLine={false}
+                    axisLine={{ stroke: 'var(--chart-grid)' }}
+                  />
+                  <YAxis
+                    domain={[0, 1]}
+                    width={36}
+                    tick={{ fill: 'var(--chart-axis)', fontSize: 12 }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{ borderRadius: 8, borderColor: 'var(--chart-grid)', fontSize: 12 }}
+                  />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Line type="monotone" dataKey="roc_auc" name="ROC-AUC" stroke="var(--brand-600)" strokeWidth={2} dot />
+                  <Line
+                    type="monotone"
+                    dataKey="pr_auc"
+                    name="PR-AUC"
+                    stroke="var(--chart-secondary)"
+                    strokeWidth={2}
+                    strokeDasharray="6 3"
+                    dot
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -290,6 +340,38 @@ export default function ModelPerformance() {
           </p>
         </div>
       </section>
+
+      {topFeatures.length > 0 && (
+        <section className="card" aria-labelledby="features-heading">
+          <h2 id="features-heading" className="section-title">Top features</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Gain-based importance from the shipped LightGBM: each feature&apos;s share of total
+            split gain. A high value means the model relies on the feature more — not that the
+            feature causes fraud.
+          </p>
+          <ol className="mt-4 space-y-3">
+            {topFeatures.map((f) => (
+              <li key={f.feature}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-mono text-[13px] font-medium text-slate-900">{f.feature}</span>
+                  <span className="font-semibold text-slate-700">{(f.importance * 100).toFixed(1)}%</span>
+                </div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-brand-600"
+                    style={{ width: `${featureMax ? (f.importance / featureMax) * 100 : 0}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 text-xs text-slate-500">
+            V-features are anonymised Vesta features, so they cannot be given a business meaning.
+            C1–C14 are counting features, card1–card6 are card details, D2 is a time-delta feature,
+            and TransactionAmt is the transaction amount.
+          </p>
+        </section>
+      )}
 
       {Array.isArray(info.limitations) && info.limitations.length > 0 && (
         <section className="card" aria-labelledby="limits-heading">

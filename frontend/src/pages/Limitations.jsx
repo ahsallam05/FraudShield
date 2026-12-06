@@ -27,7 +27,7 @@ export default function Limitations() {
       const info = await getModelInfo()
       setLimits(Array.isArray(info?.limitations) ? info.limitations : [])
     } catch (e) {
-      setError(e.message || 'Could not load the model limitations.')
+      setError({ message: e.message || 'Could not load the model limitations.', network: Boolean(e.network) })
     } finally {
       setLoading(false)
     }
@@ -36,9 +36,27 @@ export default function Limitations() {
   useEffect(() => { load() }, [])
 
   if (loading) return <Loading message="Loading limitations…" />
-  if (error) return <ErrorState title="Could not load limitations" message={error} onRetry={load} />
+  if (error) {
+    return (
+      <ErrorState
+        headingLevel={1}
+        title="Could not load limitations"
+        message={error.message}
+        showDevHint={error.network}
+        onRetry={load}
+      />
+    )
+  }
   if (limits.length === 0) {
-    return <EmptyState title="No limitations reported" message="The backend returned no model limitations." actionLabel="Try again" actionTo="/limitations" />
+    return (
+      <EmptyState
+        headingLevel={1}
+        title="No limitations reported"
+        message="The backend returned no model limitations."
+        actionLabel="Try again"
+        onAction={load}
+      />
+    )
   }
 
   return (

@@ -6,9 +6,16 @@ const ENDPOINTS = [
   },
   {
     method: 'POST', path: '/api/predict/batch', title: 'Score a batch (CSV upload)',
-    description: 'Upload a CSV file as multipart form data with the file field named “file”. Each row must have the same columns as a single transaction. Max 5 MB / 1,000 rows. Returns a summary plus one result per row.',
+    description: 'Upload a CSV file as multipart form data with the file field named “file”. Each row needs TransactionAmt, ProductCD, card4 and card6; other fields are optional. Max 5 MB / 1,000 rows. Returns a summary plus one result per row.',
     request: `curl -X POST http://localhost:8000/api/predict/batch \\
   -F "file=@transactions.csv"`,
+  },
+  {
+    method: 'POST', path: '/api/predict/batch/json', title: 'Score a batch (JSON records)',
+    description: 'Send a JSON body with a "records" array (up to 1,000 transaction objects). Used by the Results page Re-score batch action. Returns the same summary and per-row result format as CSV upload.',
+    request: `curl -X POST http://localhost:8000/api/predict/batch/json \\
+  -H "Content-Type: application/json" \\
+  -d '{"records":[{"TransactionAmt":100,"ProductCD":"W","card4":"visa","card6":"debit"}]}'`,
   },
   {
     method: 'GET', path: '/api/model/info', title: 'Model information',
@@ -26,7 +33,7 @@ const FIELDS = [
   { name: 'TransactionAmt', type: 'number', required: 'Yes', notes: 'Greater than 0, at most 1,000,000.' },
   { name: 'ProductCD', type: 'string', required: 'Yes', notes: 'One of W, C, H, R, S.' },
   { name: 'card4', type: 'string', required: 'Yes', notes: 'visa, mastercard, american express, discover.' },
-  { name: 'card6', type: 'string', required: 'Yes', notes: 'debit or credit.' },
+  { name: 'card6', type: 'string', required: 'Yes', notes: 'debit, credit or charge card.' },
   { name: 'P_emaildomain', type: 'string', required: 'No', notes: 'Purchaser email domain, e.g. gmail.com.' },
   { name: 'R_emaildomain', type: 'string', required: 'No', notes: 'Recipient email domain.' },
   { name: 'DeviceType', type: 'string', required: 'No', notes: 'desktop or mobile.' },
@@ -97,7 +104,12 @@ export default function ApiDocs() {
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
           <li><code>score</code> is a risk score from 0 to 1 — it is not a probability of fraud.</li>
           <li><code>risk_band</code> is one of <code>low</code>, <code>medium</code> or <code>high</code>.</li>
-          <li>Validation errors return HTTP 422 with an <code>errors</code> array; each item has <code>field</code> and <code>message</code>.</li>
+          <li>Malformed, empty or oversized CSVs return HTTP 400 with an <code>error</code> code and a <code>message</code>.</li>
+          <li>
+            Invalid rows do not fail the batch: they appear in <code>results</code> with{' '}
+            <code>score: null</code> and an <code>error</code> string, and are excluded from the
+            risk counts.
+          </li>
         </ul>
       </section>
     </div>

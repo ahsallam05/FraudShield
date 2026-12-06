@@ -16,10 +16,7 @@ export default function RiskBadge({ band, size = 'md' }) {
   const label = BAND_LABELS[key] || 'Unknown risk'
   const sizing = size === 'lg' ? 'px-4 py-1.5 text-base' : 'px-2.5 py-0.5 text-xs'
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold ${style} ${sizing}`}
-      role="status"
-    >
+    <span className={`inline-flex items-center gap-1.5 rounded-full font-semibold ${style} ${sizing}`}>
       <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-current" />
       {label}
     </span>

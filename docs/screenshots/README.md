@@ -1,8 +1,6 @@
 # Screenshots
 
-Screenshots were removed — new ones will be taken from the running app.
-
-Canonical desktop captures for the top-level README:
+Canonical desktop captures (`1280×800`, light mode) for the top-level README:
 
 - `home.png` — Home page
 - `batch.png` — Batch Upload with results

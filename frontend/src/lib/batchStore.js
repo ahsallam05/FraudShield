@@ -1,7 +1,7 @@
 // Compact batch results saved in this browser's IndexedDB — no database,
 // no backend change. A batch result from /api/predict/batch already carries
-// only the validated transaction fields (~9), a score, a band and the top 3
-// reasons, so a compact row is about 20 fields. We never store all 433
+// only the validated transaction fields (~9), a score, a band and up to 3
+// reasons, so a compact row is about 20 fields. We never store all 435
 // dataset columns. Only the last 10 batches are kept, this browser only.
 //
 // IndexedDB is async, so save/load are async. If IndexedDB is unavailable
@@ -9,6 +9,8 @@
 // they are never silently written back to localStorage. Batches saved by
 // the older localStorage version are migrated into IndexedDB once, then
 // the localStorage key is deleted so there is never a second copy.
+
+import { formatRowError } from './errors.js'
 
 const DB_NAME = 'fraudshield'
 const DB_VERSION = 1
@@ -133,7 +135,7 @@ export async function saveBatch({ filename, summary, model_version, results }) {
   }
   if (!idbAvailable) {
     memoryBatches = [batch, ...(memoryBatches || [])].slice(0, MAX_BATCHES)
-    return batch
+    return { batch, persisted: false }
   }
   try {
     const db = await openDb()
@@ -153,13 +155,47 @@ export async function saveBatch({ filename, summary, model_version, results }) {
     } finally {
       db.close()
     }
-    return batch
+    return { batch, persisted: true }
   } catch {
     // Storage full or unavailable: keep only the latest batch, in memory
-    // if IndexedDB itself failed.
+    // if IndexedDB itself failed. The caller can warn that it is temporary.
     idbAvailable = false
     memoryBatches = [batch]
-    return batch
+    return { batch, persisted: false }
+  }
+}
+
+// True when batches and marks are being written to IndexedDB. When this is
+// false, everything still works for the current tab but is lost on refresh.
+export function storageIsPersistent() {
+  return idbAvailable
+}
+
+// Remove one saved batch from this browser. Returns false when the batch
+// could not be removed (for example, storage became unavailable).
+export async function deleteBatch(batchId) {
+  if (!idbAvailable) {
+    const before = (memoryBatches || []).length
+    memoryBatches = (memoryBatches || []).filter((b) => b.id !== batchId)
+    return memoryBatches.length !== before
+  }
+  try {
+    const db = await openDb()
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite')
+      tx.objectStore(STORE_NAME).delete(batchId)
+      await new Promise((resolve, reject) => {
+        tx.oncomplete = resolve
+        tx.onerror = () => reject(tx.error)
+        tx.onabort = () => reject(tx.error)
+      })
+      return true
+    } finally {
+      db.close()
+    }
+  } catch {
+    idbAvailable = false
+    return false
   }
 }
 
@@ -191,8 +227,16 @@ export async function setRowLabel(batchId, rowIndex, label) {
     if (!batch) return null
     const row = (batch.results || []).find((r) => String(r.row_index) === String(rowIndex))
     if (!row) return null
-    row.user_label = label
-    return batch
+    // Replace the batch instead of mutating it: React state may still hold the
+    // old object, and a mutated object would not re-render.
+    const updated = {
+      ...batch,
+      results: (batch.results || []).map((r) =>
+        String(r.row_index) === String(rowIndex) ? { ...r, user_label: label } : r,
+      ),
+    }
+    memoryBatches = (memoryBatches || []).map((b) => (b.id === batchId ? updated : b))
+    return updated
   }
   try {
     const db = await openDb()
@@ -201,9 +245,14 @@ export async function setRowLabel(batchId, rowIndex, label) {
       if (!batch) return null
       const row = (batch.results || []).find((r) => String(r.row_index) === String(rowIndex))
       if (!row) return null
-      row.user_label = label
-      await requestToPromise(db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put(batch))
-      return batch
+      const updated = {
+        ...batch,
+        results: (batch.results || []).map((r) =>
+          String(r.row_index) === String(rowIndex) ? { ...r, user_label: label } : r,
+        ),
+      }
+      await requestToPromise(db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put(updated))
+      return updated
     } finally {
       db.close()
     }
@@ -213,14 +262,49 @@ export async function setRowLabel(batchId, rowIndex, label) {
   }
 }
 
+// Prefix spreadsheet formula triggers so opening an exported CSV cannot run
+// a value supplied by an uploaded file. Numbers pass through untouched.
+const FORMULA_PREFIX = /^[=+\-@\t\r]/
+
+function csvCell(value) {
+  let text = value == null ? '' : String(value)
+  if (FORMULA_PREFIX.test(text)) text = `'${text}`
+  return `"${text.replace(/"/g, '""')}"`
+}
+
+function csvReasons(reasons) {
+  return (reasons || [])
+    .map((reason) => {
+      const label = reason.label || reason.feature || 'Reason'
+      const direction = reason.direction === 'decreases' ? 'decreases' : 'increases'
+      return typeof reason.impact === 'number'
+        ? `${label} (${direction} ${reason.impact.toFixed(3)})`
+        : `${label} (${direction})`
+    })
+    .join('; ')
+}
+
 export function toCsv(rows) {
-  const header = ['row_index', 'score', 'risk_band', 'user_label', 'error', 'transaction']
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+  const header = [
+    'row_index', 'row_number', 'score', 'risk_band', 'user_label',
+    'error', 'top_reasons', 'transaction',
+  ]
   const lines = [header.join(',')]
   for (const r of rows) {
-    lines.push([r.row_index, r.score ?? '', r.risk_band ?? '', r.user_label ?? '', r.error ?? '', JSON.stringify(r.transaction ?? {})].map(esc).join(','))
+    const rowNumber = Number.isInteger(r.row_index) ? r.row_index + 1 : ''
+    lines.push([
+      r.row_index ?? '',
+      rowNumber,
+      r.score ?? '',
+      r.risk_band ?? '',
+      r.user_label ?? '',
+      formatRowError(r.error),
+      csvReasons(r.top_reasons),
+      JSON.stringify(r.transaction ?? {}),
+    ].map(csvCell).join(','))
   }
-  return lines.join('\n')
+  // The BOM keeps Excel from mangling non-ASCII characters.
+  return `\uFEFF${lines.join('\r\n')}`
 }
 
 // One JSON file with every saved batch, for export. Every row carries
@@ -239,4 +323,11 @@ export function toHistoryJson(batches) {
     null,
     2,
   )
+}
+
+// Convert a batch back to an array of objects suitable for sending to
+// /api/predict/batch as JSON (for "Re-score batch"). Each object contains
+// the transaction fields that the model needs.
+export function batchToRecords(batch) {
+  return (batch.results || []).map((r) => r.transaction || {})
 }

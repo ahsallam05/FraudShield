@@ -1,0 +1,55 @@
+{
+  "lastUpdated": "2026-12",
+  "disclaimer": "Competitor facts are public, published prices as of December 2026 — check the vendor for a quote. Sift and Riskified publish no list price.",
+  "comparison": [
+    {
+      "area": "What it is",
+      "us": "Batch fraud screening for analysts — upload a CSV, get a score and reasons per row.",
+      "radar": "Fraud screen built into Stripe; scores card payments as they are processed.",
+      "sift": "Fraud decisioning platform — scores sign-ups, logins and orders, with rules and a review queue.",
+      "riskified": "Fraud prevention with a chargeback guarantee on orders it approves."
+    },
+    {
+      "area": "Price",
+      "us": "Proposed: free for small shops, then per transaction screened.",
+      "radar": "Lite free on Stripe standard pricing; Standard $10/mo, then $0.05 per screened transaction.",
+      "sift": "Quote only — usage-based, per event; no public price.",
+      "riskified": "Quote only — about 0.40–0.70% of approved GMV."
+    },
+    {
+      "area": "Chargeback guarantee",
+      "us": "No — it scores risk; the merchant keeps the loss on approved fraud.",
+      "radar": "No — the merchant is responsible for chargebacks on allowed payments.",
+      "sift": "No — risk scoring only.",
+      "riskified": "Yes — reimburses fraud chargebacks on approved orders (not item-not-received or not-as-described)."
+    },
+    {
+      "area": "Explains every score",
+      "us": "Yes — up to 3 reasons in plain language on every valid result.",
+      "radar": "Risk level on every payment; numeric score 0–99 on Plus and Pro plans.",
+      "sift": "Yes — its Review Agent explains each suggested decision in plain language.",
+      "riskified": "Approve / decline decision; the reason is the guarantee, not a per-score explanation."
+    },
+    {
+      "area": "Batch screening (CSV upload)",
+      "us": "Yes — score a whole file, filter, mark rows, download results.",
+      "radar": "No — screens payments live inside Stripe, not uploaded files.",
+      "sift": "No — scores events as they arrive through its API.",
+      "riskified": "No — decisions are made live per order through its API."
+    },
+    {
+      "area": "Open methodology",
+      "us": "Yes — model, metrics and time-based validation are published in the app.",
+      "radar": "No — proprietary model trained on Stripe's network.",
+      "sift": "No — proprietary model trained on its customer network.",
+      "riskified": "No — proprietary model; performance is backed by the guarantee."
+    },
+    {
+      "area": "Best for",
+      "us": "Small shops and analysts who want a cheap, inspectable screen before manual review.",
+      "radar": "Shops already taking card payments on Stripe.",
+      "sift": "Larger teams fighting account abuse as well as payment fraud.",
+      "riskified": "High-volume merchants who want fraud liability transferred to the vendor."
+    }
+  ]
+}

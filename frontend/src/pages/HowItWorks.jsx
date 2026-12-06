@@ -6,7 +6,7 @@ const PIPELINE = [
   { n: '1', title: 'Collect', text: 'A transaction arrives with its amount, product code, card details, device and timing — the fields the IEEE-CIS dataset records.' },
   { n: '2', title: 'Prepare', text: 'Categorical fields are encoded and the anonymised V-features are used as-is. Missing values are handled the way the model was trained to expect.' },
   { n: '3', title: 'Score', text: 'The model outputs a risk score from 0 to 1. The score is turned into a Low / Medium / High risk level using the model thresholds (High ≥ 0.161, Medium ≥ 0.048).' },
-  { n: '4', title: 'Explain', text: 'The main factors that raised the score are listed in plain language, so a reviewer can see what the model reacted to.' },
+  { n: '4', title: 'Explain', text: 'Up to three factors that raised the score are listed in plain language, so a reviewer can see what the model reacted to.' },
   { n: '5', title: 'Decide', text: 'A human reviewer decides: process, verify, or hold. The score is an indicator — the reviewer makes the call.' },
 ]
 
@@ -21,7 +21,7 @@ const FAQS = [
   },
   {
     q: 'Why was this transaction flagged?',
-    a: 'Every result lists its top 3 reasons — the fields that pushed its score up most. A reason means that value of the field is associated with higher risk in the training data; it does not prove fraud.',
+    a: 'Valid results list up to three reasons — the fields that pushed the score up most. A reason means that value of the field is associated with higher risk in the training data; it does not prove fraud.',
   },
   {
     q: 'Is my uploaded file stored?',
@@ -120,8 +120,8 @@ export default function HowItWorks() {
       <section className="card" aria-labelledby="reasons-heading">
         <h2 id="reasons-heading" className="section-title">How to read the reasons</h2>
         <p className="mt-2 text-sm text-slate-700">
-          Every result lists the main factors that raised its score. Each reason names a field and
-          says how strongly it pushed the score up. A reason that “increases” the score means that
+          Each valid result lists up to three factors that raised its score. Each reason names a
+          field and says how strongly it pushed the score up. A reason that “increases” the score means that
           value of the field is associated with higher risk in the training data; it does not mean
           the field <em>caused</em> fraud. Use the reasons to focus a review — for example, an
           unusual amount combined with a new device deserves a closer look — not as a checklist that

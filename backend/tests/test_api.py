@@ -82,3 +82,28 @@ invalid,W,visa,credit,gmail.com,desktop,14,2
     assert results[1]["risk_band"] == "high"
     assert results[2]["score"] is None
     assert "TransactionAmt" in results[2]["error"]
+
+
+def test_batch_predict_json():
+    """JSON batch predict: valid records score, invalid record gets per-row error."""
+    payload = {
+        "records": [
+            {"TransactionAmt": 249.99, "ProductCD": "W", "card4": "visa", "card6": "credit"},
+            {"TransactionAmt": 500, "ProductCD": "C", "card4": "discover", "card6": "charge card", "P_emaildomain": "protonmail.com", "DeviceType": "mobile", "hour": 9, "day_of_week": 3},
+            {"TransactionAmt": -5, "ProductCD": "W", "card4": "visa", "card6": "credit"},
+        ]
+    }
+    r = client.post("/api/predict/batch/json", json=payload)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["model_version"] == "real-1.0.0"
+    assert body["is_mock"] is False
+    assert body["summary"]["total"] == 3
+    assert body["summary"]["low"] == 1
+    assert body["summary"]["high"] == 1
+    assert body["results"][2]["score"] is None
+    assert body["results"][2]["error"]
+
+    empty_r = client.post("/api/predict/batch/json", json={"records": []})
+    assert empty_r.status_code == 400
+    assert empty_r.json()["error"] == "empty_records"
