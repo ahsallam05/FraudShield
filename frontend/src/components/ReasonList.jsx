@@ -12,7 +12,9 @@ export default function ReasonList({ reasons }) {
             <span
               aria-hidden="true"
               className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                increases ? 'bg-risk-highbg text-risk-high' : 'bg-risk-lowbg text-risk-low'
+                increases
+                  ? 'bg-risk-highbg text-risk-high dark:bg-red-950/70 dark:text-red-300'
+                  : 'bg-risk-lowbg text-risk-low dark:bg-green-950/70 dark:text-green-300'
               }`}
             >
               {increases ? '↑' : '↓'}

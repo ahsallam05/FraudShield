@@ -43,7 +43,7 @@ const STEPS = [
 export default function Home() {
   return (
     <div className="space-y-12">
-      <section className="relative overflow-hidden rounded-2xl bg-brand-900 px-6 py-12 text-white sm:px-10">
+      <section className="relative overflow-hidden rounded-2xl bg-brand-900 px-6 py-12 text-white sm:px-10 dark:border dark:border-brand-800/70">
         <Logo className="pointer-events-none absolute -right-12 -top-16 h-72 w-72 opacity-10" />
         <div className="relative max-w-2xl">
           <p className="text-sm font-semibold uppercase tracking-widest text-brand-300">
@@ -87,10 +87,10 @@ export default function Home() {
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           {FEATURES.map((f) => (
             <article key={f.title} className="card flex flex-col">
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 {f.title}
               </h3>
-              <p className="mt-2 flex-1 text-sm text-slate-600">{f.text}</p>
+              <p className="mt-2 flex-1 text-sm text-slate-600 dark:text-slate-400">{f.text}</p>
               <Link to={f.to} className="mt-4 text-sm font-semibold">
                 {f.cta} →
               </Link>
@@ -106,13 +106,13 @@ export default function Home() {
         <ol className="mt-4 grid gap-4 md:grid-cols-3">
           {STEPS.map((s) => (
             <li key={s.n} className="card">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">
                 {s.n}
               </span>
-              <h3 className="mt-3 text-base font-semibold text-slate-900">
+              <h3 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
                 {s.title}
               </h3>
-              <p className="mt-1 text-sm text-slate-600">{s.text}</p>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.text}</p>
             </li>
           ))}
         </ol>

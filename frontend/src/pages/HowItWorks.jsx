@@ -74,18 +74,18 @@ export default function HowItWorks() {
 
       <section aria-labelledby="pipeline-heading">
         <h2 id="pipeline-heading" className="section-title text-xl">The pipeline</h2>
-        <ol className="relative mt-6 space-y-6 border-l-2 border-brand-200 pl-6">
+        <ol className="relative mt-6 space-y-6 border-l-2 border-brand-200 pl-6 dark:border-brand-800">
           {PIPELINE.map((s) => (
             <li key={s.n} className="relative">
               <span className="absolute -left-[37px] flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-sm font-bold text-white">
                 {s.n}
               </span>
-              <h3 className="text-base font-semibold text-slate-900">{s.title}</h3>
-              <p className="mt-1 text-sm text-slate-600">{s.text}</p>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{s.title}</h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.text}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
+        <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
           <strong>Partial rows are indicative.</strong> Columns missing from an uploaded CSV are
           filled from typical default values, so the score describes a hypothetical transaction
           close to the row — not a measurement of the exact transaction.
@@ -94,7 +94,7 @@ export default function HowItWorks() {
 
       <section className="card" aria-labelledby="time-heading">
         <h2 id="time-heading" className="section-title">Time-based validation: train on the past, test on the future</h2>
-        <p className="mt-2 text-sm text-slate-700">
+        <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           Fraud patterns change over time, so a random train/test split would flatter the model:
           it could memorise patterns from the same period it is tested on. Instead we use
           forward-chaining monthly folds — train on earlier months, test on the next month, then
@@ -105,7 +105,7 @@ export default function HowItWorks() {
 
       <section className="card" aria-labelledby="imbalance-heading">
         <h2 id="imbalance-heading" className="section-title">Class imbalance: only 3.5% of transactions are fraud</h2>
-        <p className="mt-2 text-sm text-slate-700">
+        <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           With so few fraud cases, a model that flagged nothing would still be “96.5% accurate” —
           and completely useless. That is why accuracy is not the headline metric here. We report
           ROC-AUC and, more importantly, PR-AUC (precision–recall), which stays honest when the
@@ -119,7 +119,7 @@ export default function HowItWorks() {
 
       <section className="card" aria-labelledby="reasons-heading">
         <h2 id="reasons-heading" className="section-title">How to read the reasons</h2>
-        <p className="mt-2 text-sm text-slate-700">
+        <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           Each valid result lists up to three factors that raised its score. Each reason names a
           field and says how strongly it pushed the score up. A reason that “increases” the score means that
           value of the field is associated with higher risk in the training data; it does not mean
@@ -127,7 +127,7 @@ export default function HowItWorks() {
           unusual amount combined with a new device deserves a closer look — not as a checklist that
           proves fraud.
         </p>
-        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
           <li><strong>↑ increases:</strong> this feature value pushed the risk score up.</li>
           <li><strong>Impact on the score:</strong> how strongly the feature moved the score for this transaction. It is a raw contribution, not a percentage or a probability.</li>
         </ul>
@@ -135,7 +135,7 @@ export default function HowItWorks() {
 
       <section className="card" aria-labelledby="score-heading">
         <h2 id="score-heading" className="section-title">Risk bands</h2>
-        <p className="mt-2 text-sm text-slate-700">
+        <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
           Scores are grouped into three bands — <strong>Low</strong>, <strong>Medium</strong> and{' '}
           <strong>High</strong> — using the model&apos;s thresholds: High at a score of 0.161 or
           above, Medium at 0.048 or above, otherwise Low. The score is a
@@ -149,10 +149,10 @@ export default function HowItWorks() {
       {limitations.length > 0 && (
         <section className="card" aria-labelledby="limits-heading">
           <h2 id="limits-heading" className="section-title">What this model cannot do</h2>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
             {limitations.slice(0, 4).map((l, i) => <li key={i}>{typeof l === 'string' ? l : JSON.stringify(l)}</li>)}
           </ul>
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
             <Link to="/limitations">Read the full limitations</Link> before acting on a score.
           </p>
         </section>
@@ -163,8 +163,8 @@ export default function HowItWorks() {
         <dl className="mt-3 space-y-4">
           {FAQS.map((f) => (
             <div key={f.q}>
-              <dt className="text-sm font-semibold text-slate-900">{f.q}</dt>
-              <dd className="mt-1 text-sm text-slate-700">{f.a}</dd>
+              <dt className="text-sm font-semibold text-slate-900 dark:text-slate-100">{f.q}</dt>
+              <dd className="mt-1 text-sm text-slate-700 dark:text-slate-300">{f.a}</dd>
             </div>
           ))}
         </dl>

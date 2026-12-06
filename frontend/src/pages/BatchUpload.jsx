@@ -182,14 +182,16 @@ export default function BatchUpload() {
           onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
           onDragLeave={() => setDragOver(false)}
           onDrop={(e) => { e.preventDefault(); setDragOver(false); pickFile(e.dataTransfer.files?.[0]) }}
-          className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center ${
-            dragOver ? 'border-brand-500 bg-brand-50' : 'border-slate-300 bg-slate-50 hover:bg-slate-100'
+          className={`mt-4 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
+            dragOver
+              ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-950/50'
+              : 'border-slate-300 bg-slate-50 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:bg-slate-800'
           }`}
         >
-          <p className="text-base font-medium text-slate-900">
+          <p className="text-base font-medium text-slate-900 dark:text-slate-100">
             {file ? file.name : 'Drag and drop your CSV here'}
           </p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {file
               ? `${(file.size / 1024).toFixed(1)} KB — click to choose a different file`
               : 'or click to browse your files'}
@@ -245,9 +247,9 @@ export default function BatchUpload() {
         {uploading && (
           <div className="mt-4" role="status" aria-live="polite">
             <Loading message="Scoring transactions…" />
-            <div className="mt-3 h-2 w-full rounded-full bg-slate-200 overflow-hidden" aria-label="Upload progress">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700" aria-label="Upload progress">
               <div
-                className="h-full bg-brand-600 transition-all duration-300 ease-out"
+                className="h-full bg-brand-600 transition-all duration-300 ease-out dark:bg-brand-400"
                 style={{ width: `${uploadProgress}%` }}
                 role="progressbar"
                 aria-valuenow={uploadProgress}
@@ -255,7 +257,7 @@ export default function BatchUpload() {
                 aria-valuemax={100}
               />
             </div>
-            <p className="mt-1 text-sm text-slate-600 text-center">
+            <p className="mt-1 text-center text-sm text-slate-600 dark:text-slate-400">
               {uploadProgress < 100 ? `Uploading… ${uploadProgress}%` : 'Processing on server…'}
             </p>
           </div>
@@ -286,7 +288,7 @@ export default function BatchUpload() {
               />
             </div>
             {data.model_version && (
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                 Model version: <code>{data.model_version}</code>
               </p>
             )}
@@ -321,7 +323,7 @@ export default function BatchUpload() {
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-200 text-slate-500">
+                    <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
                       <th scope="col" className="py-2 pr-3 font-medium">Row</th>
                       <th scope="col" className="py-2 pr-3 font-medium">Amount</th>
                       <th scope="col" className="py-2 pr-3 font-medium">Product</th>
@@ -335,7 +337,7 @@ export default function BatchUpload() {
                       const tx = r.transaction || {}
                       const rowError = r.error ? formatRowError(r.error) || 'Invalid row.' : null
                       return (
-                        <tr key={r.row_index} className="border-b border-slate-100 align-top hover:bg-slate-50">
+                        <tr key={r.row_index} className="border-b border-slate-100 align-top hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60">
                           <td className="py-2.5 pr-3">
                             <Link to={`/transaction/${r.row_index}${batchQuery}`} className="font-semibold">{r.row_index + 1}</Link>
                           </td>
@@ -345,7 +347,7 @@ export default function BatchUpload() {
                           <td className="py-2.5 pr-3 font-semibold">{typeof r.score === 'number' ? r.score.toFixed(3) : '—'}</td>
                           <td className="py-2.5 pr-3">
                             {rowError ? (
-                              <span className="block max-w-[16rem] text-xs font-semibold text-red-700" title={rowError}>
+                              <span className="block max-w-[16rem] text-xs font-semibold text-red-700 dark:text-red-400" title={rowError}>
                                 {rowError}
                               </span>
                             ) : (
@@ -357,7 +359,7 @@ export default function BatchUpload() {
                     })}
                   </tbody>
                 </table>
-                <p className="mt-3 text-sm text-slate-600">
+                <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
                   <Link to={`/results${batchQuery}`}>See full results →</Link>
                 </p>
               </div>

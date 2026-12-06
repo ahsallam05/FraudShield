@@ -13,7 +13,7 @@ def test_health():
     assert r.status_code == 200
     body = r.json()
     assert body["status"] == "ok"
-    assert body["model_version"] == "real-1.0.0"
+    assert body["model_version"] == "v1.0.0"
     assert body["is_mock"] is False
     assert body["predictor"] == "real"
 
@@ -29,9 +29,9 @@ def test_model_info():
     r = client.get("/api/model/info")
     assert r.status_code == 200
     body = r.json()
-    assert body["model_version"] == "real-1.0.0"
+    assert body["model_version"] == "v1.0.0"
     assert body["is_mock"] is False
-    assert body["model_type"] == "LightGBM (unweighted, real)"
+    assert body["model_type"] == "LightGBM (unweighted)"
     lgbm = body["metrics"]["lightgbm"]
     assert lgbm["mean_roc_auc"] == 0.9175
     assert lgbm["mean_pr_auc"] == 0.6056
@@ -70,7 +70,7 @@ invalid,W,visa,credit,gmail.com,desktop,14,2
     r = client.post("/api/predict/batch", files=files)
     assert r.status_code == 200
     body = r.json()
-    assert body["model_version"] == "real-1.0.0"
+    assert body["model_version"] == "v1.0.0"
     assert body["is_mock"] is False
     assert body["summary"]["total"] == 3
     assert body["summary"]["low"] == 1
@@ -96,7 +96,7 @@ def test_batch_predict_json():
     r = client.post("/api/predict/batch/json", json=payload)
     assert r.status_code == 200
     body = r.json()
-    assert body["model_version"] == "real-1.0.0"
+    assert body["model_version"] == "v1.0.0"
     assert body["is_mock"] is False
     assert body["summary"]["total"] == 3
     assert body["summary"]["low"] == 1

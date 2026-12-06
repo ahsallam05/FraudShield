@@ -68,7 +68,7 @@ export default function TransactionDetail() {
     return (
       <div className="space-y-6">
         <h1 className="page-title">Transaction</h1>
-        <p className="text-sm text-slate-600">Loading saved results…</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Loading saved results…</p>
       </div>
     )
   }
@@ -127,9 +127,9 @@ export default function TransactionDetail() {
                 ← Previous row
               </Link>
             ) : (
-              <span className="text-slate-500">← Previous row</span>
+              <span className="text-slate-500 dark:text-slate-400">← Previous row</span>
             )}
-            <span className="text-slate-600">Row {position + 1} of {batch.results.length}</span>
+            <span className="text-slate-600 dark:text-slate-400">Row {position + 1} of {batch.results.length}</span>
             {next ? (
               <Link
                 to={`/transaction/${next.row_index}${detailQuery}`}
@@ -138,7 +138,7 @@ export default function TransactionDetail() {
                 Next row →
               </Link>
             ) : (
-              <span className="text-slate-500">Next row →</span>
+              <span className="text-slate-500 dark:text-slate-400">Next row →</span>
             )}
           </nav>
         </div>
@@ -154,16 +154,16 @@ export default function TransactionDetail() {
       <section className="card" aria-labelledby="score-heading">
         <h2 id="score-heading" className="section-title">Score</h2>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <p className="text-3xl font-bold text-slate-900">
+          <p className="text-3xl font-bold text-slate-900 dark:text-slate-100">
             {typeof row.score === 'number' ? row.score.toFixed(3) : '—'}
           </p>
           {row.error ? (
-            <span className="text-sm font-semibold text-red-700">{formatRowError(row.error)}</span>
+            <span className="text-sm font-semibold text-red-700 dark:text-red-400">{formatRowError(row.error)}</span>
           ) : (
             <RiskBadge band={row.risk_band} size="lg" />
           )}
         </div>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           Risk bands: High ≥ 0.161, Medium ≥ 0.048, otherwise Low. The score is a ranking of risk,
           not a probability of fraud.
         </p>
@@ -171,12 +171,12 @@ export default function TransactionDetail() {
 
       <section className="card" aria-labelledby="mark-heading">
         <h2 id="mark-heading" className="section-title">Your mark</h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           The batch file has no true fraud label, so this is your own judgement. It is stored
           in this browser only, is never sent to the backend, and does not change the score.
         </p>
         {markError && (
-          <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+          <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200">
             {markError}
           </p>
         )}
@@ -195,13 +195,13 @@ export default function TransactionDetail() {
       <section className="card" aria-labelledby="fields-heading">
         <h2 id="fields-heading" className="section-title">Transaction fields</h2>
         {Object.keys(tx).length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">No transaction fields were returned for this row.</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No transaction fields were returned for this row.</p>
         ) : (
           <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {Object.entries(tx).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3 border-b border-slate-100 py-1.5 text-sm">
-                <dt className="font-mono text-[13px] text-slate-500">{k}</dt>
-                <dd className="font-medium text-slate-900">{String(v)}</dd>
+              <div key={k} className="flex justify-between gap-3 border-b border-slate-100 py-1.5 text-sm dark:border-slate-800">
+                <dt className="font-mono text-[13px] text-slate-500 dark:text-slate-400">{k}</dt>
+                <dd className="font-medium text-slate-900 dark:text-slate-100">{String(v)}</dd>
               </div>
             ))}
           </dl>

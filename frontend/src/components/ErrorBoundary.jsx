@@ -20,9 +20,9 @@ export default class ErrorBoundary extends Component {
     if (this.state.error) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-          <div className="card w-full max-w-xl border-red-200 bg-red-50 dark:border-red-900/30 dark:bg-red-900/20" role="alert">
-            <h1 className="text-lg font-semibold text-red-800 dark:text-red-400">Something went wrong</h1>
-            <p className="mt-2 text-sm text-red-700 dark:text-red-300">
+          <div className="card w-full max-w-xl border-red-200 bg-red-50 dark:border-red-800/60 dark:bg-red-950/50" role="alert">
+            <h1 className="text-lg font-semibold text-red-800 dark:text-red-300">Something went wrong</h1>
+            <p className="mt-2 text-sm text-red-700 dark:text-red-200">
               This page hit an unexpected error. Reload to continue — batches saved in this
               browser are not affected.
             </p>

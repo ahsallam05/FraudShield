@@ -6,7 +6,7 @@ import Logo from './Logo.jsx'
 // Market, Limitations, About and API docs live in the footer instead.
 const LINKS = [
   { to: '/', label: 'Home', end: true },
-  { to: '/batch', label: 'Batch upload', main: true },
+  { to: '/batch', label: 'Batch upload' },
   { to: '/results', label: 'Results' },
   { to: '/performance', label: 'Model performance' },
   { to: '/how-it-works', label: 'How it works' },
@@ -117,7 +117,7 @@ export default function Nav() {
 
   return (
     <>
-      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden dark:border-slate-700 dark:bg-slate-900">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden dark:border-slate-800 dark:bg-slate-900">
         <Link to="/" className="flex items-center gap-2 text-slate-900 hover:text-slate-900 dark:text-slate-100 dark:hover:text-slate-100" aria-label="FraudShield home">
           <Logo />
           <span className="text-lg font-bold tracking-tight">FraudShield</span>
@@ -151,7 +151,7 @@ export default function Nav() {
         aria-label="Main navigation"
         className={`${
           open ? 'visible translate-x-0' : 'invisible -translate-x-full'
-        } fixed inset-y-0 left-0 z-40 w-64 transform border-r border-slate-200 bg-white transition-transform duration-200 lg:visible lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:translate-x-0 lg:shrink-0 dark:border-slate-700 dark:bg-slate-900`}
+        } fixed inset-y-0 left-0 z-40 w-64 transform border-r border-slate-200 bg-white transition-transform duration-200 lg:visible lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:translate-x-0 lg:shrink-0 dark:border-slate-800 dark:bg-slate-900`}
       >
         <div className="flex h-full flex-col px-4 py-4">
           <div className="flex items-center justify-between">
@@ -184,14 +184,10 @@ export default function Nav() {
                     end={link.end}
                     onClick={() => setOpen(false)}
                     className={({ isActive }) =>
-                      `block rounded-lg px-3 py-2 text-sm font-medium ${
-                        link.main
-                          ? isActive
-                            ? 'bg-brand-600 text-white'
-                            : 'bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-900/30 dark:text-brand-300 dark:hover:bg-brand-900/50'
-                          : isActive
-                            ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300'
-                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
+                      `block rounded-lg px-3 py-2 text-sm transition-colors ${
+                        isActive
+                          ? 'bg-brand-600 font-semibold text-white shadow-sm dark:bg-brand-600 dark:text-white'
+                          : 'font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                       }`
                     }
                   >
@@ -202,7 +198,7 @@ export default function Nav() {
             </ul>
           </nav>
 
-          <div className="mt-auto px-2 pt-4 border-t border-slate-200 dark:border-slate-700">
+          <div className="mt-auto border-t border-slate-200 px-2 pt-4 dark:border-slate-800">
             <div className="flex items-center justify-between">
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Risk scores are indicators, not verdicts.

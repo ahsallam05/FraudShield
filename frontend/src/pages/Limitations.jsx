@@ -71,17 +71,17 @@ export default function Limitations() {
       <div className="space-y-4">
         {limits.map((l, i) => (
           <section key={i} className="card">
-            <p className="text-sm text-slate-700">{typeof l === 'string' ? l : JSON.stringify(l)}</p>
+            <p className="text-sm text-slate-700 dark:text-slate-300">{typeof l === 'string' ? l : JSON.stringify(l)}</p>
           </section>
         ))}
         {NOTES.map((n) => (
           <section key={n.title} className="card">
             <h2 className="section-title">{n.title}</h2>
-            <p className="mt-2 text-sm text-slate-700">{n.text}</p>
+            <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{n.text}</p>
           </section>
         ))}
       </div>
-      <p className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
+      <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200">
         <strong>Bottom line:</strong> use FraudShield to prioritise review, explain scores to
         reviewers, and catch more fraud with the same review effort — not to decide guilt.
       </p>

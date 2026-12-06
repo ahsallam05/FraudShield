@@ -12,8 +12,8 @@ export default function MarkButtons({ value, onChange, disabled }) {
         onClick={() => onChange(value === 'fraud' ? null : 'fraud')}
         className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           value === 'fraud'
-            ? 'border-red-700 bg-red-700 text-white'
-            : 'border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-700 dark:bg-slate-800 dark:hover:bg-red-900/30 dark:text-red-400'
+            ? 'border-red-700 bg-red-700 text-white dark:border-red-600 dark:bg-red-600'
+            : 'border-red-300 bg-white text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-slate-800 dark:text-red-300 dark:hover:bg-red-950/50'
         }`}
       >
         Fraud
@@ -25,8 +25,8 @@ export default function MarkButtons({ value, onChange, disabled }) {
         onClick={() => onChange(value === 'legitimate' ? null : 'legitimate')}
         className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
           value === 'legitimate'
-            ? 'border-green-700 bg-green-700 text-white'
-            : 'border-green-300 bg-white text-green-700 hover:bg-green-50 dark:border-green-700 dark:bg-slate-800 dark:hover:bg-green-900/30 dark:text-green-400'
+            ? 'border-green-700 bg-green-700 text-white dark:border-green-600 dark:bg-green-600'
+            : 'border-green-300 bg-white text-green-700 hover:bg-green-50 dark:border-green-800 dark:bg-slate-800 dark:text-green-300 dark:hover:bg-green-950/50'
         }`}
       >
         Legitimate

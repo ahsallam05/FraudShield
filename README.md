@@ -16,9 +16,17 @@ Results are kept in this browser only (IndexedDB, last 10 batches). Your marks a
 
 ## Screenshots
 
-| Home | Batch Upload | Model Performance |
+| Home | Batch Upload | Results |
 |---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Batch Upload](docs/screenshots/batch.png) | ![Model Performance](docs/screenshots/performance.png) |
+| ![Home](docs/screenshots/home.png) | ![Batch Upload](docs/screenshots/batch.png) | ![Results](docs/screenshots/results.png) |
+
+| Transaction Detail | Model Performance | How It Works |
+|---|---|---|
+| ![Transaction Detail](docs/screenshots/transaction.png) | ![Model Performance](docs/screenshots/performance.png) | ![How It Works](docs/screenshots/how-it-works.png) |
+
+| Market | Limitations | API Docs | About |
+|---|---|---|---|
+| ![Market](docs/screenshots/market.png) | ![Limitations](docs/screenshots/limitations.png) | ![API Docs](docs/screenshots/api-docs.png) | ![About](docs/screenshots/about.png) |
 
 ## Run it
 

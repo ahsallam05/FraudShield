@@ -25,7 +25,7 @@ def test_batch_mixed_valid_and_invalid():
     r = _post(HEADER + GOOD_ROW + BAD_ROW + HIGH_ROW)
     assert r.status_code == 200
     body = r.json()
-    assert body["model_version"] == "real-1.0.0"
+    assert body["model_version"] == "v1.0.0"
     assert body["is_mock"] is False
     assert body["summary"]["total"] == 3
     assert body["summary"]["low"] == 1

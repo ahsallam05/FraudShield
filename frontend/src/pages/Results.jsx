@@ -78,10 +78,10 @@ function SortHeader({ label, sortKey, sort, onSort }) {
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+        className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
       >
         {label}
-        <span aria-hidden="true" className={active ? 'text-slate-900' : 'text-slate-400'}>
+        <span aria-hidden="true" className={active ? 'text-slate-900 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500'}>
           {active ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}
         </span>
       </button>
@@ -426,7 +426,7 @@ export default function Results() {
     return (
       <div className="space-y-6">
         <h1 className="page-title">Results</h1>
-        <p className="text-sm text-slate-600">Loading saved results…</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">Loading saved results…</p>
       </div>
     )
   }
@@ -453,7 +453,7 @@ export default function Results() {
           Batch history is saved in this browser only. The last 10 batches are kept — choose one
           below to review it, or score another batch.
         </p>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
           <Link to="/batch">Score another batch</Link>
         </p>
       </div>
@@ -466,7 +466,7 @@ export default function Results() {
       )}
 
       {(deleteError || actionError) && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200">
           {deleteError || actionError}
         </p>
       )}
@@ -489,7 +489,7 @@ export default function Results() {
                 </option>
               ))}
             </select>
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
               {batch.filename} · {results.length} rows · scored {formatScoredAt(batch.scoredAt)}
               {batch.model_version ? <> · model <code>{batch.model_version}</code></> : null}
             </p>
@@ -532,12 +532,12 @@ export default function Results() {
                 deleteButtonRef.current?.focus()
               }
             }}
-            className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4"
+            className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800/60 dark:bg-red-950/50"
           >
-            <h3 id="delete-batch-heading" className="break-words text-base font-semibold text-red-800">
+            <h3 id="delete-batch-heading" className="break-words text-base font-semibold text-red-800 dark:text-red-300">
               Delete “{batch.filename}”?
             </h3>
-            <p id="delete-batch-description" className="mt-1 text-sm text-red-800">
+            <p id="delete-batch-description" className="mt-1 text-sm text-red-800 dark:text-red-200">
               This removes the batch and your marks from this browser. It cannot be undone.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -579,7 +579,7 @@ export default function Results() {
           />
         </div>
         {(stats.markedFraud > 0 || stats.markedLegitimate > 0) && (
-          <p className="mt-3 text-sm text-slate-600">
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
             You marked {stats.markedFraud} as fraud and {stats.markedLegitimate} as legitimate in
             this batch.
           </p>
@@ -589,12 +589,12 @@ export default function Results() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card" aria-labelledby="bands-heading">
           <h2 id="bands-heading" className="section-title">Rows by risk band</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            <span className="font-semibold text-risk-low">Low {stats.counts.low}</span>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <span className="font-semibold text-risk-low dark:text-green-400">Low {stats.counts.low}</span>
             {' · '}
-            <span className="font-semibold text-risk-medium">Medium {stats.counts.medium}</span>
+            <span className="font-semibold text-risk-medium dark:text-amber-400">Medium {stats.counts.medium}</span>
             {' · '}
-            <span className="font-semibold text-risk-high">High {stats.counts.high}</span>
+            <span className="font-semibold text-risk-high dark:text-red-400">High {stats.counts.high}</span>
           </p>
           <div className="mt-4 h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -615,8 +615,15 @@ export default function Results() {
                   axisLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: '#f1f5f9' }}
-                  contentStyle={{ borderRadius: 8, borderColor: 'var(--chart-grid)', fontSize: 12 }}
+                  cursor={{ fill: 'var(--chart-cursor)' }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: 'var(--chart-grid)',
+                    backgroundColor: 'var(--chart-tooltip-bg)',
+                    color: 'var(--chart-tooltip-text)',
+                    fontSize: 12,
+                  }}
+                  labelStyle={{ color: 'var(--chart-tooltip-text)' }}
                   labelFormatter={(value) => `${value[0].toUpperCase()}${value.slice(1)} risk`}
                 />
                 <Bar dataKey="count" name="Rows" radius={[4, 4, 0, 0]}>
@@ -627,14 +634,14 @@ export default function Results() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             Bands: Low &lt; 0.048 · Medium 0.048–&lt;0.161 · High ≥ 0.161.
           </p>
         </section>
 
         <section className="card" aria-labelledby="hist-heading">
           <h2 id="hist-heading" className="section-title">Score distribution</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Valid rows in each 0.1-wide score bucket, split by risk band.
           </p>
           <div className="mt-4 h-64 w-full">
@@ -655,8 +662,15 @@ export default function Results() {
                   axisLine={false}
                 />
                 <Tooltip
-                  cursor={{ fill: '#f1f5f9' }}
-                  contentStyle={{ borderRadius: 8, borderColor: 'var(--chart-grid)', fontSize: 12 }}
+                  cursor={{ fill: 'var(--chart-cursor)' }}
+                  contentStyle={{
+                    borderRadius: 8,
+                    borderColor: 'var(--chart-grid)',
+                    backgroundColor: 'var(--chart-tooltip-bg)',
+                    color: 'var(--chart-tooltip-text)',
+                    fontSize: 12,
+                  }}
+                  labelStyle={{ color: 'var(--chart-tooltip-text)' }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Bar dataKey="low" name="Low" stackId="scores" fill="var(--risk-low)" />
@@ -665,7 +679,7 @@ export default function Results() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
             Invalid rows are excluded. The score is a ranking, not a probability.
           </p>
         </section>
@@ -674,9 +688,9 @@ export default function Results() {
       <section className="card" aria-labelledby="reasons-heading">
         <h2 id="reasons-heading" className="section-title">Most common reasons</h2>
         {stats.topReasons.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">No reasons were returned for this batch.</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">No reasons were returned for this batch.</p>
         ) : (
-          <ul className="mt-3 space-y-1 text-sm text-slate-700">
+          <ul className="mt-3 space-y-1 text-sm text-slate-700 dark:text-slate-300">
             {stats.topReasons.map(([label, count]) => (
               <li key={label}>{label} — {count} {count === 1 ? 'row' : 'rows'}</li>
             ))}
@@ -755,13 +769,13 @@ export default function Results() {
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <p id="results-summary" className="text-sm text-slate-600" aria-live="polite">
+          <p id="results-summary" className="text-sm text-slate-600 dark:text-slate-400" aria-live="polite">
             {rangeSummary}
           </p>
           {narrowing && (
             <button
               type="button"
-              className="text-sm font-semibold text-brand-700 hover:text-brand-800"
+              className="text-sm font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
               onClick={clearFilters}
             >
               Clear search and filters
@@ -787,7 +801,7 @@ export default function Results() {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm" aria-describedby="results-summary">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
                     <SortHeader label="Row" sortKey="row" sort={sort} onSort={handleSort} />
                     <SortHeader label="Amount" sortKey="amount" sort={sort} onSort={handleSort} />
                     <th scope="col" className="py-2 pr-3 font-medium">Product</th>
@@ -806,7 +820,7 @@ export default function Results() {
                     const reasonsId = `reasons-${r.row_index}`
                     return (
                       <Fragment key={r.row_index}>
-                        <tr className="border-b border-slate-100 align-top hover:bg-slate-50">
+                        <tr className="border-b border-slate-100 align-top hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60">
                           <td className="py-2.5 pr-3">
                             <Link to={`/transaction/${r.row_index}${batchQuery}`} className="font-semibold">
                               {r.row_index + 1}
@@ -818,7 +832,7 @@ export default function Results() {
                           <td className="py-2.5 pr-3 font-semibold">{typeof r.score === 'number' ? r.score.toFixed(3) : '—'}</td>
                           <td className="py-2.5 pr-3">
                             {rowError ? (
-                              <span className="block max-w-[16rem] text-xs font-semibold text-red-700" title={rowError}>
+                              <span className="block max-w-[16rem] text-xs font-semibold text-red-700 dark:text-red-400" title={rowError}>
                                 {rowError}
                               </span>
                             ) : (
@@ -832,7 +846,7 @@ export default function Results() {
                             {(r.top_reasons || []).length > 0 ? (
                               <button
                                 type="button"
-                                className="whitespace-nowrap text-sm font-semibold text-brand-700"
+                                className="whitespace-nowrap text-sm font-semibold text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
                                 aria-expanded={isOpen}
                                 aria-controls={isOpen ? reasonsId : undefined}
                                 onClick={() => setExpanded(isOpen ? null : r.row_index)}
@@ -840,12 +854,12 @@ export default function Results() {
                                 {isOpen ? 'Hide reasons' : 'Reasons'}
                               </button>
                             ) : (
-                              <span className="text-xs text-slate-500">—</span>
+                              <span className="text-xs text-slate-500 dark:text-slate-400">—</span>
                             )}
                           </td>
                         </tr>
                         {isOpen && (
-                          <tr id={reasonsId} className="border-b border-slate-200 bg-slate-50/70">
+                          <tr id={reasonsId} className="border-b border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-800/40">
                             <td colSpan={8} className="pb-4 pt-1">
                               <ReasonList reasons={r.top_reasons} />
                             </td>
@@ -859,8 +873,8 @@ export default function Results() {
             </div>
 
             {totalPages > 1 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                <p className="text-sm text-slate-600" aria-live="polite">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <p className="text-sm text-slate-600 dark:text-slate-400" aria-live="polite">
                   Page {currentPage} of {totalPages}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">

@@ -170,8 +170,8 @@ export default function ModelPerformance() {
           How the model was validated and how well it separates fraudulent from legitimate
           transactions. Scores are risk scores — not probabilities of fraud.
         </p>
-        <p className="mt-2 text-sm text-slate-500">
-          Model type: <strong className="text-slate-700">{info.model_type || 'Not reported'}</strong>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          Model type: <strong className="text-slate-700 dark:text-slate-200">{info.model_type || 'Not reported'}</strong>
           {' · '}Model version: <code>{info.model_version || 'Not reported'}</code>
           {info.training_period ? ` · Training period: ${info.training_period}` : ''}
         </p>
@@ -208,7 +208,7 @@ export default function ModelPerformance() {
             hint="Harmonic mean of precision and recall at the review budget."
           />
         </div>
-        <p className="mt-3 text-sm text-slate-600">
+        <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
           Precision and recall are measured at the project&apos;s review budget: roughly 3.5% of
           transactions are flagged for review, not 1% or 50%. At that capacity, precision is the
           share of flagged transactions that are fraud and recall is the share of all fraud that is
@@ -218,7 +218,7 @@ export default function ModelPerformance() {
 
       <section className="card" aria-labelledby="folds-heading">
         <h2 id="folds-heading" className="section-title">Per-fold validation (forward-chaining monthly folds)</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           The model is trained on past months and tested on the following month, so the metrics
           reflect performance on genuinely future data — not on data it has already seen.
         </p>
@@ -244,7 +244,14 @@ export default function ModelPerformance() {
                     axisLine={false}
                   />
                   <Tooltip
-                    contentStyle={{ borderRadius: 8, borderColor: 'var(--chart-grid)', fontSize: 12 }}
+                    contentStyle={{
+                      borderRadius: 8,
+                      borderColor: 'var(--chart-grid)',
+                      backgroundColor: 'var(--chart-tooltip-bg)',
+                      color: 'var(--chart-tooltip-text)',
+                      fontSize: 12,
+                    }}
+                    labelStyle={{ color: 'var(--chart-tooltip-text)' }}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Line type="monotone" dataKey="roc_auc" name="ROC-AUC" stroke="var(--brand-600)" strokeWidth={2} dot />
@@ -263,7 +270,7 @@ export default function ModelPerformance() {
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[480px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
+                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
                     <th scope="col" className="py-2 pr-3 font-medium">Fold</th>
                     <th scope="col" className="py-2 pr-3 font-medium">ROC-AUC</th>
                     <th scope="col" className="py-2 font-medium">PR-AUC</th>
@@ -271,7 +278,7 @@ export default function ModelPerformance() {
                 </thead>
                 <tbody>
                   {folds.map((f) => (
-                    <tr key={String(f.fold)} className="border-b border-slate-100">
+                    <tr key={String(f.fold)} className="border-b border-slate-100 dark:border-slate-800">
                       <td className="py-2 pr-3 font-medium">{f.fold}</td>
                       <td className="py-2 pr-3">{fmt(f.roc_auc)}</td>
                       <td className="py-2">{fmt(f.pr_auc)}</td>
@@ -286,7 +293,7 @@ export default function ModelPerformance() {
 
       <section className="card" aria-labelledby="weighting-heading">
         <h2 id="weighting-heading" className="section-title">Weighted vs. unweighted training</h2>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Only 3.5% of transactions are fraud, so class weighting makes each fraud case count more
           during training. It helped the Decision Tree but hurt LightGBM — so the app ships the
           unweighted model.
@@ -295,7 +302,7 @@ export default function ModelPerformance() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
+                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
                   <th scope="col" className="py-2 pr-3 font-medium">Approach</th>
                   {METRICS.map(([key, label]) => (
                     <th key={key} scope="col" className="py-2 pr-3 font-medium">{label}</th>
@@ -304,7 +311,7 @@ export default function ModelPerformance() {
               </thead>
               <tbody>
                 {comparison.map((row) => (
-                  <tr key={row.key} className="border-b border-slate-100">
+                  <tr key={row.key} className="border-b border-slate-100 dark:border-slate-800">
                     <td className="py-2 pr-3 font-medium">
                       {row.label}
                     </td>
@@ -317,16 +324,16 @@ export default function ModelPerformance() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-slate-500">
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               Mean ± standard deviation across the five forward-chaining validation months.
             </p>
           </div>
         ) : (
-          <p className="mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700">
+          <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
             The backend did not return a weighted vs. unweighted comparison, so no figures are shown here.
           </p>
         )}
-        <div className="mt-4 space-y-2 text-sm text-slate-700">
+        <div className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-300">
           <p>
             Class weighting improved the Decision Tree&apos;s PR-AUC in 4 of 5 months (0.388 vs
             0.379 unweighted), but it lowered LightGBM&apos;s in all 5 months (0.572 vs 0.606
@@ -344,7 +351,7 @@ export default function ModelPerformance() {
       {topFeatures.length > 0 && (
         <section className="card" aria-labelledby="features-heading">
           <h2 id="features-heading" className="section-title">Top features</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Gain-based importance from the shipped LightGBM: each feature&apos;s share of total
             split gain. A high value means the model relies on the feature more — not that the
             feature causes fraud.
@@ -353,19 +360,19 @@ export default function ModelPerformance() {
             {topFeatures.map((f) => (
               <li key={f.feature}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-mono text-[13px] font-medium text-slate-900">{f.feature}</span>
-                  <span className="font-semibold text-slate-700">{(f.importance * 100).toFixed(1)}%</span>
+                  <span className="font-mono text-[13px] font-medium text-slate-900 dark:text-slate-100">{f.feature}</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-300">{(f.importance * 100).toFixed(1)}%</span>
                 </div>
-                <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
-                    className="h-full rounded-full bg-brand-600"
+                    className="h-full rounded-full bg-brand-600 dark:bg-brand-400"
                     style={{ width: `${featureMax ? (f.importance / featureMax) * 100 : 0}%` }}
                   />
                 </div>
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
             V-features are anonymised Vesta features, so they cannot be given a business meaning.
             C1–C14 are counting features, card1–card6 are card details, D2 is a time-delta feature,
             and TransactionAmt is the transaction amount.
@@ -376,7 +383,7 @@ export default function ModelPerformance() {
       {Array.isArray(info.limitations) && info.limitations.length > 0 && (
         <section className="card" aria-labelledby="limits-heading">
           <h2 id="limits-heading" className="section-title">Model limitations</h2>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-300">
             {info.limitations.map((l, i) => <li key={i}>{typeof l === 'string' ? l : JSON.stringify(l)}</li>)}
           </ul>
         </section>

@@ -30,7 +30,7 @@ IDENTITY_FIELDS = {"DeviceType"}
 class RealPredictor:
     """LightGBM predictor backed by the trained model artifacts."""
 
-    version: str = "real-1.0.0"
+    version: str = "v1.0.0"
 
     def __init__(self):
         self._load_artifacts()
