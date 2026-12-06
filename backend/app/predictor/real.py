@@ -11,14 +11,10 @@ import json
 import logging
 import sys
 from pathlib import Path
-from typing import Any
-
 import joblib
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from app.config import band_for_score
 from app.predictor.base import PredictionResult, Reason
 
 logger = logging.getLogger(__name__)
@@ -44,11 +40,11 @@ class RealPredictor:
         logger.info("Loading model artifacts from %s", MODEL_DIR)
 
         # Load model
-        self._model = joblib.load(MODEL_DIR / "model.pkl")
+        self._model = joblib.load(MODEL_DIR / "model.joblib")
         logger.info("Model loaded: %s", type(self._model).__name__)
 
         # Load preprocessor
-        self._preprocessor = joblib.load(MODEL_DIR / "preprocessor.pkl")
+        self._preprocessor = joblib.load(MODEL_DIR / "preprocessor.joblib")
         logger.info("Preprocessor loaded")
 
         # Load column order (model feature names)
@@ -274,27 +270,8 @@ class RealPredictor:
         return feature
 
     def model_info(self) -> dict:
-        """Return model info from the real model_info.json with is_mock=false."""
+        """Return model info from model_info.json, with is_mock set to false."""
         info = self._model_info.copy()
         info["model_version"] = self.version
         info["is_mock"] = False
-        # Remove legacy_* keys (Recall@1% etc.)
-        if "metrics" in info:
-            for model_name in ("decision_tree", "lightgbm"):
-                if model_name in info["metrics"]:
-                    info["metrics"][model_name] = {
-                        k: v
-                        for k, v in info["metrics"][model_name].items()
-                        if not k.startswith("legacy_")
-                    }
-        if "weighted_vs_unweighted" in info:
-            for wt in ("unweighted", "weighted"):
-                if wt in info["weighted_vs_unweighted"]:
-                    for model_name in ("decision_tree", "lightgbm"):
-                        if model_name in info["weighted_vs_unweighted"][wt]:
-                            info["weighted_vs_unweighted"][wt][model_name] = {
-                                k: v
-                                for k, v in info["weighted_vs_unweighted"][wt][model_name].items()
-                                if not k.startswith("legacy_")
-                            }
         return info

@@ -1,9 +1,55 @@
+// Competitor facts are public, published prices as of Dec 2026 — check the
+// vendor for a quote. Sift and Riskified publish no list price.
 const COMPARISON = [
-  { area: 'Explains every score', us: 'Yes — top reasons in plain language on every result.', others: 'TODO verify with current sources' },
-  { area: 'Batch screening (CSV upload)', us: 'Yes — score a whole file, filter and download results.', others: 'TODO verify with current sources' },
-  { area: 'Open methodology', us: 'Yes — time-based validation and metrics published in the app.', others: 'TODO verify with current sources' },
-  { area: 'Built for a course project', us: 'Yes — designed to be inspected, reproduced and improved.', others: 'TODO verify with current sources' },
-  { area: 'Pricing', us: 'Free for the course project; no production pricing set.', others: 'TODO verify with current sources' },
+  {
+    area: 'What it is',
+    us: 'Batch fraud screening for analysts — upload a CSV, get a score and reasons per row.',
+    radar: 'Fraud screen built into Stripe; scores card payments as they are processed.',
+    sift: 'Fraud decisioning platform — scores sign-ups, logins and orders, with rules and a review queue.',
+    riskified: 'Fraud prevention with a chargeback guarantee on orders it approves.',
+  },
+  {
+    area: 'Price',
+    us: 'Proposed: free for small shops, then per transaction screened.',
+    radar: 'Lite free on Stripe standard pricing; Standard $10/mo, then $0.05 per screened transaction.',
+    sift: 'Quote only — usage-based, per event; no public price.',
+    riskified: 'Quote only — about 0.40–0.70% of approved GMV.',
+  },
+  {
+    area: 'Chargeback guarantee',
+    us: 'No — it scores risk; the merchant keeps the loss on approved fraud.',
+    radar: 'No — the merchant is responsible for chargebacks on allowed payments.',
+    sift: 'No — risk scoring only.',
+    riskified: 'Yes — reimburses fraud chargebacks on approved orders (not item-not-received or not-as-described).',
+  },
+  {
+    area: 'Explains every score',
+    us: 'Yes — top 3 reasons in plain language on every result.',
+    radar: 'Risk level on every payment; numeric score 0–99 on Plus and Pro plans.',
+    sift: 'Yes — its Review Agent explains each suggested decision in plain language.',
+    riskified: 'Approve / decline decision; the reason is the guarantee, not a per-score explanation.',
+  },
+  {
+    area: 'Batch screening (CSV upload)',
+    us: 'Yes — score a whole file, filter, mark rows, download results.',
+    radar: 'No — screens payments live inside Stripe, not uploaded files.',
+    sift: 'No — scores events as they arrive through its API.',
+    riskified: 'No — decisions are made live per order through its API.',
+  },
+  {
+    area: 'Open methodology',
+    us: 'Yes — model, metrics and time-based validation are published in the app.',
+    radar: 'No — proprietary model trained on Stripe’s network.',
+    sift: 'No — proprietary model trained on its customer network.',
+    riskified: 'No — proprietary model; performance is backed by the guarantee.',
+  },
+  {
+    area: 'Best for',
+    us: 'Small shops and analysts who want a cheap, inspectable screen before manual review.',
+    radar: 'Shops already taking card payments on Stripe.',
+    sift: 'Larger teams fighting account abuse as well as payment fraud.',
+    riskified: 'High-volume merchants who want fraud liability transferred to the vendor.',
+  },
 ]
 
 export default function Market() {
@@ -32,17 +78,18 @@ export default function Market() {
       <section aria-labelledby="compare-heading">
         <h2 id="compare-heading" className="section-title text-xl">How FraudShield compares</h2>
         <p className="mt-2 text-sm text-slate-600">
-          The comparison below is deliberately honest: our own side describes what this project
-          does today, and competitor claims are marked as placeholders until they are checked
-          against current sources. We do not invent competitor facts.
+          Competitor prices are public, published figures as of December 2026 — Sift and
+          Riskified publish no list price, so check the vendor for a quote.
         </p>
         <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[760px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
                 <th scope="col" className="px-4 py-3 font-medium">Area</th>
                 <th scope="col" className="px-4 py-3 font-medium">FraudShield</th>
-                <th scope="col" className="px-4 py-3 font-medium">Other solutions</th>
+                <th scope="col" className="px-4 py-3 font-medium">Stripe Radar</th>
+                <th scope="col" className="px-4 py-3 font-medium">Sift</th>
+                <th scope="col" className="px-4 py-3 font-medium">Riskified</th>
               </tr>
             </thead>
             <tbody>
@@ -50,16 +97,19 @@ export default function Market() {
                 <tr key={row.area} className="border-b border-slate-100 align-top">
                   <td className="px-4 py-3 font-medium text-slate-900">{row.area}</td>
                   <td className="px-4 py-3 text-slate-700">{row.us}</td>
-                  <td className="px-4 py-3 text-slate-500">
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                      {row.others}
-                    </span>
-                  </td>
+                  <td className="px-4 py-3 text-slate-700">{row.radar}</td>
+                  <td className="px-4 py-3 text-slate-700">{row.sift}</td>
+                  <td className="px-4 py-3 text-slate-700">{row.riskified}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="mt-2 text-sm text-slate-600">
+          The gap FraudShield fills: none of the three offers cheap batch screening with a
+          fully open, inspectable model — Radar only works inside Stripe, Sift and Riskified
+          are quote-only enterprise products.
+        </p>
       </section>
 
       <section className="card" aria-labelledby="business-heading">

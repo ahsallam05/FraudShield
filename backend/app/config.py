@@ -23,11 +23,8 @@ def _int_env(name: str, default: int) -> int:
 
 # Risk bands: LOW < LOW_THRESHOLD, MEDIUM [LOW_THRESHOLD, HIGH_THRESHOLD),
 # HIGH >= HIGH_THRESHOLD.
-RISK_LOW_THRESHOLD: float = _float_env("RISK_LOW_THRESHOLD", 0.35)
-RISK_MEDIUM_THRESHOLD: float = _float_env("RISK_MEDIUM_THRESHOLD", 0.70)
-# Alias matching the spec wording (HIGH starts at this threshold).
-RISK_HIGH_THRESHOLD: float = RISK_MEDIUM_THRESHOLD
-
+RISK_LOW_THRESHOLD: float = _float_env("RISK_LOW_THRESHOLD", 0.048)
+RISK_MEDIUM_THRESHOLD: float = _float_env("RISK_MEDIUM_THRESHOLD", 0.161)
 PREDICTOR: str = os.environ.get("PREDICTOR", "real").strip().lower()
 PORT: int = _int_env("PORT", 8000)
 
@@ -43,6 +40,6 @@ def band_for_score(score: float) -> str:
     """
     if score < RISK_LOW_THRESHOLD:
         return "low"
-    if score < RISK_HIGH_THRESHOLD:
+    if score < RISK_MEDIUM_THRESHOLD:
         return "medium"
     return "high"

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer,
+  CartesianGrid, Legend, Line, LineChart, ResponsiveContainer,
   Tooltip, XAxis, YAxis,
 } from 'recharts'
 import { getModelInfo } from '../lib/api.js'
@@ -58,7 +58,6 @@ function buildComparison(info) {
       label: variants[key].label || fallback,
       mean: variants[key].mean || {},
       std: variants[key].std || {},
-      is_mock: variants[key].is_mock,
     }))
   }
   // Older payloads nest the comparison under weighted_vs_unweighted.
@@ -76,7 +75,6 @@ function buildComparison(info) {
         label: `${label} (${group})`,
         mean: m,
         std: { roc_auc: m.std_roc_auc, pr_auc: m.std_pr_auc },
-        is_mock: entry.is_mock,
       })
     }
   }
@@ -122,19 +120,6 @@ export default function ModelPerformance() {
 
   const comparison = useMemo(() => buildComparison(info), [info])
 
-  const importances = useMemo(() => {
-    if (!info) return []
-    const raw = info.top_features || info.feature_importances || info.top_feature_importances
-    if (!Array.isArray(raw)) return []
-    return raw
-      .map((f) => ({
-        feature: typeof f === 'string' ? f : f.feature || f.name,
-        importance: typeof f === 'number' ? f : pick(f, ['importance', 'value', 'gain']),
-      }))
-      .filter((f) => f.feature)
-      .slice(0, 15)
-  }, [info])
-
   const overall = info?.metrics?.lightgbm || info?.overall_metrics || info?.metrics || info || {}
   const spread = info?.variant_metrics?.lightgbm_unweighted?.std || {}
   const rocAuc = pick(overall, ['mean_roc_auc', 'roc_auc', 'rocAUC', 'auc'])
@@ -159,7 +144,6 @@ export default function ModelPerformance() {
         <p className="mt-2 text-sm text-slate-500">
           Model type: <strong className="text-slate-700">{info.model_type || 'Not reported'}</strong>
           {' · '}Model version: <code>{info.model_version || 'Not reported'}</code>
-          {info.is_mock ? ' · Demo model — figures come from the placeholder predictor' : ''}
           {info.training_period ? ` · Training period: ${info.training_period}` : ''}
         </p>
       </div>
@@ -273,11 +257,6 @@ export default function ModelPerformance() {
                   <tr key={row.key} className="border-b border-slate-100">
                     <td className="py-2 pr-3 font-medium">
                       {row.label}
-                      {row.is_mock && (
-                        <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-800">
-                          mock estimate
-                        </span>
-                      )}
                     </td>
                     {METRICS.map(([key, , aliases]) => (
                       <td key={key} className="py-2 pr-3">
@@ -291,18 +270,10 @@ export default function ModelPerformance() {
             <p className="mt-2 text-xs text-slate-500">
               Mean ± standard deviation across the five forward-chaining validation months.
             </p>
-            {comparison.some((row) => row.is_mock) && (
-              <p className="mt-2 text-xs text-amber-800">
-                Rows marked “mock estimate” are illustrative placeholders, not measured notebook
-                results.
-              </p>
-            )}
           </div>
         ) : (
-          <p className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm text-amber-900">
-            <strong>Placeholder:</strong> the backend did not return a weighted vs. unweighted
-            comparison, so no figures are shown here. Values will appear once the model team
-            publishes them.
+          <p className="mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700">
+            The backend did not return a weighted vs. unweighted comparison, so no figures are shown here.
           </p>
         )}
         <div className="mt-4 space-y-2 text-sm text-slate-700">
@@ -318,30 +289,6 @@ export default function ModelPerformance() {
             weighting is not a free win.
           </p>
         </div>
-      </section>
-
-      <section className="card" aria-labelledby="features-heading">
-        <h2 id="features-heading" className="section-title">Most important features</h2>
-        {importances.length === 0 ? (
-          <div className="mt-4"><EmptyState title="No feature importances" message="The backend did not return feature importances." /></div>
-        ) : (
-          <div className="mt-4 h-80 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={importances} layout="vertical" margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis type="number" />
-                <YAxis type="category" dataKey="feature" width={140} />
-                <Tooltip />
-                <Bar dataKey="importance" name="Importance" fill="#4f46e5" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-        <p className="mt-3 text-sm text-slate-600">
-          Importance shows which fields the model leans on most. It does not say <em>why</em> a
-          field matters — for a single transaction, use the reasons on the{' '}
-          <Link to="/result">result page</Link> instead.
-        </p>
       </section>
 
       {Array.isArray(info.limitations) && info.limitations.length > 0 && (

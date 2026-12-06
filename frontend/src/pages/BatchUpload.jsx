@@ -1,21 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { predictBatch } from '../lib/api.js'
+import { saveBatch, toCsv } from '../lib/batchStore.js'
 import RiskBadge from '../components/RiskBadge.jsx'
-import ReasonList from '../components/ReasonList.jsx'
 import Loading from '../components/Loading.jsx'
 import ErrorState from '../components/ErrorState.jsx'
 import EmptyState from '../components/EmptyState.jsx'
 import MetricCard from '../components/MetricCard.jsx'
-
-function toCsv(rows) {
-  const header = ['row_index', 'score', 'risk_band', 'error', 'transaction']
-  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
-  const lines = [header.join(',')]
-  for (const r of rows) {
-    lines.push([r.row_index, r.score ?? '', r.risk_band ?? '', r.error ?? '', JSON.stringify(r.transaction ?? {})].map(esc).join(','))
-  }
-  return lines.join('\n')
-}
 
 export default function BatchUpload() {
   const [file, setFile] = useState(null)
@@ -24,30 +15,16 @@ export default function BatchUpload() {
   const [error, setError] = useState(null)
   const [data, setData] = useState(null)
   const [filterBand, setFilterBand] = useState('all')
-  const [search, setSearch] = useState('')
-  const [sortDir, setSortDir] = useState('desc')
-  const [expanded, setExpanded] = useState(null)
   const inputRef = useRef(null)
 
   const results = data?.results || []
 
-  const filtered = useMemo(() => {
-    let rows = [...results]
-    if (filterBand !== 'all') rows = rows.filter((r) => r.risk_band === filterBand)
-    const q = search.trim().toLowerCase()
-    if (q) {
-      rows = rows.filter((r) => {
-        const hay = JSON.stringify(r.transaction || {}).toLowerCase()
-        return hay.includes(q) || String(r.row_index).includes(q)
-      })
-    }
-    rows.sort((a, b) => {
-      const sa = a.score ?? -1
-      const sb = b.score ?? -1
-      return sortDir === 'desc' ? sb - sa : sa - sb
-    })
-    return rows
-  }, [results, filterBand, search, sortDir])
+  // Brief preview only: the first 10 rows after the band filter.
+  // Full results live on the Results page.
+  const preview = useMemo(() => {
+    const rows = filterBand === 'all' ? results : results.filter((r) => r.risk_band === filterBand)
+    return rows.slice(0, 10)
+  }, [results, filterBand])
 
   function pickFile(f) {
     if (!f) return
@@ -69,7 +46,8 @@ export default function BatchUpload() {
     try {
       const res = await predictBatch(file)
       setData(res)
-      setExpanded(null)
+      // Save compact results in this browser (IndexedDB, last 10 batches).
+      await saveBatch({ filename: file.name, summary: res.summary, model_version: res.model_version, results: res.results })
     } catch (e) {
       setError(e.message || 'Batch upload failed.')
     } finally {
@@ -78,7 +56,8 @@ export default function BatchUpload() {
   }
 
   function downloadCsv() {
-    const blob = new Blob([toCsv(filtered)], { type: 'text/csv;charset=utf-8' })
+    const rows = filterBand === 'all' ? results : results.filter((r) => r.risk_band === filterBand)
+    const blob = new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -97,8 +76,8 @@ export default function BatchUpload() {
           Upload a CSV file with one transaction per row, using the same columns as a single
           transaction (TransactionAmt, ProductCD, card4, card6, P_emaildomain, R_emaildomain,
           DeviceType, hour, day_of_week). Each row is scored and returned with its risk level.
-          Up to 1,000 rows and 5 MB per file. Columns missing from the CSV are filled with
-          typical default values, so scores for those rows are indicative.
+          Up to 1,000 rows and 5 MB per file. Columns missing from the CSV stay missing, so
+          scores for those rows are based on the fields supplied.
         </p>
       </div>
 
@@ -151,7 +130,7 @@ export default function BatchUpload() {
       {!data && !uploading && (
         <EmptyState
           title="No batch results yet"
-          message="Upload a CSV file and press “Score batch”. Results will appear here with a summary, filters and a CSV download."
+          message="Upload a CSV file and press “Score batch”. A short summary will appear here, with a link to the full results."
         />
       )}
 
@@ -173,48 +152,34 @@ export default function BatchUpload() {
             {data.model_version && (
               <p className="mt-2 text-xs text-slate-500">
                 Model version: <code>{data.model_version}</code>
-                {data.is_mock ? ' · Demo model' : ''}
               </p>
             )}
+            <p className="mt-3">
+              <Link to="/results" className="btn-primary">See full results →</Link>
+            </p>
           </section>
 
-          <section className="card" aria-labelledby="results-heading">
+          <section className="card" aria-labelledby="preview-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="results-heading" className="section-title">Results ({filtered.length} of {results.length})</h2>
-              <button type="button" className="btn-secondary" onClick={downloadCsv} disabled={filtered.length === 0}>
+              <h2 id="preview-heading" className="section-title">Brief results (first 10)</h2>
+              <button type="button" className="btn-secondary" onClick={downloadCsv} disabled={results.length === 0}>
                 Download results as CSV
               </button>
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-3">
-              <div>
-                <label htmlFor="band-filter" className="label">Filter by risk level</label>
-                <select id="band-filter" value={filterBand} onChange={(e) => setFilterBand(e.target.value)} className="input w-auto">
-                  <option value="all">All risk levels</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                </select>
-              </div>
-              <div className="min-w-52 flex-1">
-                <label htmlFor="result-search" className="label">Search results</label>
-                <input
-                  id="result-search" type="search" placeholder="Search by row, amount, product code…"
-                  value={search} onChange={(e) => setSearch(e.target.value)} className="input"
-                />
-              </div>
-              <div>
-                <label htmlFor="sort-order" className="label">Sort by score</label>
-                <select id="sort-order" value={sortDir} onChange={(e) => setSortDir(e.target.value)} className="input w-auto">
-                  <option value="desc">Highest first</option>
-                  <option value="asc">Lowest first</option>
-                </select>
-              </div>
+            <div className="mt-4">
+              <label htmlFor="band-filter" className="label">Filter by risk level</label>
+              <select id="band-filter" value={filterBand} onChange={(e) => setFilterBand(e.target.value)} className="input w-auto">
+                <option value="all">All risk levels</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
             </div>
 
-            {filtered.length === 0 ? (
+            {preview.length === 0 ? (
               <div className="mt-6">
-                <EmptyState title="No rows match" message="Try a different filter or search term." />
+                <EmptyState title="No rows match" message="Try a different risk level." />
               </div>
             ) : (
               <div className="mt-4 overflow-x-auto">
@@ -227,16 +192,16 @@ export default function BatchUpload() {
                       <th scope="col" className="py-2 pr-3 font-medium">Card</th>
                       <th scope="col" className="py-2 pr-3 font-medium">Risk score</th>
                       <th scope="col" className="py-2 pr-3 font-medium">Risk level</th>
-                      <th scope="col" className="py-2 font-medium"><span className="sr-only">Details</span></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.map((r) => {
+                    {preview.map((r) => {
                       const tx = r.transaction || {}
-                      const isOpen = expanded === r.row_index
                       return (
                         <tr key={r.row_index} className="border-b border-slate-100 align-top hover:bg-slate-50">
-                          <td className="py-2.5 pr-3">{r.row_index}</td>
+                          <td className="py-2.5 pr-3">
+                            <Link to={`/transaction/${r.row_index}`} className="font-semibold">{r.row_index}</Link>
+                          </td>
                           <td className="py-2.5 pr-3">{tx.TransactionAmt != null ? `$${Number(tx.TransactionAmt).toLocaleString()}` : '—'}</td>
                           <td className="py-2.5 pr-3">{tx.ProductCD || '—'}</td>
                           <td className="py-2.5 pr-3">{[tx.card4, tx.card6].filter(Boolean).join(' ') || '—'}</td>
@@ -248,26 +213,14 @@ export default function BatchUpload() {
                               <RiskBadge band={r.risk_band} />
                             )}
                           </td>
-                          <td className="py-2.5 text-right">
-                            <button
-                              type="button"
-                              className="text-sm font-semibold text-brand-700"
-                              aria-expanded={isOpen}
-                              onClick={() => setExpanded(isOpen ? null : r.row_index)}
-                            >
-                              {isOpen ? 'Hide reasons' : 'Reasons'}
-                            </button>
-                            {isOpen && (
-                              <div className="mt-2 min-w-72 text-left">
-                                <ReasonList reasons={r.top_reasons} />
-                              </div>
-                            )}
-                          </td>
                         </tr>
                       )
                     })}
                   </tbody>
                 </table>
+                <p className="mt-3 text-sm text-slate-600">
+                  <Link to="/results">See full results →</Link>
+                </p>
               </div>
             )}
           </section>

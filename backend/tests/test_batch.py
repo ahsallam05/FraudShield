@@ -52,8 +52,8 @@ def test_batch_case_insensitive_columns():
     assert r.json()["results"][0]["score"] is not None
 
 
-def test_batch_missing_most_columns_uses_defaults():
-    """A CSV with only the required columns still scores (others default)."""
+def test_batch_missing_most_columns_still_scores():
+    """A CSV with only the required columns still scores (others stay missing)."""
     csv_text = "TransactionAmt,ProductCD,card4,card6\n100,W,visa,credit\n"
     r = _post(csv_text)
     assert r.status_code == 200
@@ -104,19 +104,12 @@ def test_batch_all_rows_invalid_still_200_with_mean_zero():
     assert body["results"][0]["error"] is not None
 
 
-def test_batch_scores_match_single_predict():
-    """Rows scored in one batch pass match the same row scored through /api/predict."""
+def test_batch_scores_are_deterministic():
+    """Scoring the same CSV twice gives identical scores, bands and reasons."""
     csv_text = HEADER + GOOD_ROW + BAD_ROW + HIGH_ROW
-    results = _post(csv_text).json()["results"]
-    for result, row in zip(results, [GOOD_ROW, BAD_ROW, HIGH_ROW]):
-        if row is BAD_ROW:
-            continue
-        fields = dict(zip(HEADER.strip().split(","), row.strip().split(",")))
-        payload = {
-            key: (float(val) if key == "TransactionAmt" else int(val) if key in ("hour", "day_of_week") else val)
-            for key, val in fields.items()
-        }
-        single = client.post("/api/predict", json=payload).json()
-        assert result["score"] == single["score"]
-        assert result["risk_band"] == single["risk_band"]
-        assert result["top_reasons"] == single["top_reasons"]
+    first = _post(csv_text).json()["results"]
+    second = _post(csv_text).json()["results"]
+    assert first == second
+    # The valid rows keep their bands on a repeat run.
+    assert first[0]["risk_band"] == "low"
+    assert first[2]["risk_band"] == "high"

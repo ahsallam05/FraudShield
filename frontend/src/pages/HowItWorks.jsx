@@ -5,9 +5,44 @@ import { getModelInfo } from '../lib/api.js'
 const PIPELINE = [
   { n: '1', title: 'Collect', text: 'A transaction arrives with its amount, product code, card details, device and timing — the fields the IEEE-CIS dataset records.' },
   { n: '2', title: 'Prepare', text: 'Categorical fields are encoded and the anonymised V-features are used as-is. Missing values are handled the way the model was trained to expect.' },
-  { n: '3', title: 'Score', text: 'The model outputs a risk score from 0 to 1. The score is turned into a Low / Medium / High risk level using thresholds from the project config.' },
+  { n: '3', title: 'Score', text: 'The model outputs a risk score from 0 to 1. The score is turned into a Low / Medium / High risk level using the model thresholds (High ≥ 0.161, Medium ≥ 0.048).' },
   { n: '4', title: 'Explain', text: 'The main factors that raised the score are listed in plain language, so a reviewer can see what the model reacted to.' },
   { n: '5', title: 'Decide', text: 'A human reviewer decides: process, verify, or hold. The score is an indicator — the reviewer makes the call.' },
+]
+
+const FAQS = [
+  {
+    q: 'What does the score mean?',
+    a: 'The score is a ranking of risk on a 0–1 scale: it orders transactions from least to most risky. It is not a probability of fraud — a score of 0.8 does not mean “80% likely to be fraud”.',
+  },
+  {
+    q: 'What are the High, Medium and Low bands?',
+    a: 'High is a score of 0.161 or above, Medium is 0.048 or above, otherwise Low. The bands come from the model’s thresholds, set from the month-5 validation scores.',
+  },
+  {
+    q: 'Why was this transaction flagged?',
+    a: 'Every result lists its top 3 reasons — the fields that pushed its score up most. A reason means that value of the field is associated with higher risk in the training data; it does not prove fraud.',
+  },
+  {
+    q: 'Is my uploaded file stored?',
+    a: 'No. The file is scored in memory and is not stored on the server. The results are kept in this browser’s storage (IndexedDB) only, and only the last 10 batches are kept.',
+  },
+  {
+    q: 'Can I mark a transaction as fraud or legitimate?',
+    a: 'Yes. On the Results page or a transaction’s detail page, use the Fraud / Legitimate buttons. Your mark is saved in this browser only, next to the model’s prediction — it is never sent to the backend, does not change the score, and does not retrain the model. You can export all saved batches, including your marks, as JSON from the Results page.',
+  },
+  {
+    q: 'What file format does Batch need?',
+    a: 'A CSV file, one transaction per row, with the same columns as the training data (TransactionAmt, ProductCD, card4, card6, email domains, DeviceType, hour, day_of_week, and the rest). Up to 1,000 rows and 5 MB per file.',
+  },
+  {
+    q: 'Why don’t you use accuracy?',
+    a: 'Only 3.5% of transactions are fraud, so a model that flagged nothing would still be “96.5% accurate” and completely useless. Accuracy is meaningless here, so we judge the model by PR-AUC, precision and recall instead.',
+  },
+  {
+    q: 'What is PR-AUC?',
+    a: 'PR-AUC is the area under the precision–recall curve. It summarises how well the model separates fraud from legitimate transactions when fraud is rare — a random model scores about 0.035, and our LightGBM scores 0.606 on the full run.',
+  },
 ]
 
 export default function HowItWorks() {
@@ -51,9 +86,9 @@ export default function HowItWorks() {
           ))}
         </ol>
         <p className="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">
-          <strong>Partial transactions are indicative.</strong> Fields you leave blank are filled
-          from typical default values, so the score describes a hypothetical transaction close to
-          yours — not a measurement of the exact transaction.
+          <strong>Partial rows are indicative.</strong> Columns missing from an uploaded CSV are
+          filled from typical default values, so the score describes a hypothetical transaction
+          close to the row — not a measurement of the exact transaction.
         </p>
       </section>
 
@@ -102,7 +137,8 @@ export default function HowItWorks() {
         <h2 id="score-heading" className="section-title">Risk bands</h2>
         <p className="mt-2 text-sm text-slate-700">
           Scores are grouped into three bands — <strong>Low</strong>, <strong>Medium</strong> and{' '}
-          <strong>High</strong> — using thresholds set in the project configuration. The score is a
+          <strong>High</strong> — using the model&apos;s thresholds: High at a score of 0.161 or
+          above, Medium at 0.048 or above, otherwise Low. The score is a
           ranking of risk on a 0–1 scale: it orders transactions from least to most risky, and it is{' '}
           <strong>not</strong> a probability of fraud. A score of 0.8 does not mean “80% likely to
           be fraud”; it means the transaction ranks high on the model’s risk scale and should be
@@ -121,6 +157,18 @@ export default function HowItWorks() {
           </p>
         </section>
       )}
+
+      <section className="card" aria-labelledby="faq-heading">
+        <h2 id="faq-heading" className="section-title">Frequently asked questions</h2>
+        <dl className="mt-3 space-y-4">
+          {FAQS.map((f) => (
+            <div key={f.q}>
+              <dt className="text-sm font-semibold text-slate-900">{f.q}</dt>
+              <dd className="mt-1 text-sm text-slate-700">{f.a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
     </div>
   )
 }

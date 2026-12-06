@@ -92,15 +92,6 @@ class ReasonOut(BaseModel):
     impact: float
 
 
-class PredictionResponse(BaseModel):
-    model_version: str
-    is_mock: bool
-    score: float
-    risk_band: RiskBand
-    top_reasons: list[ReasonOut]
-    transaction: dict[str, Any]
-
-
 class BatchResultRow(BaseModel):
     row_index: int
     score: float | None
@@ -120,6 +111,7 @@ class BatchSummary(BaseModel):
 
 class BatchResponse(BaseModel):
     model_version: str
+    # Always false: the app ships only the trained model.
     is_mock: bool
     summary: BatchSummary
     results: list[BatchResultRow]

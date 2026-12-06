@@ -25,3 +25,4 @@ notebook
 .env
 .DS_Store
 coverage
+backend/tests

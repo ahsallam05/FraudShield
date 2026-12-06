@@ -2,14 +2,14 @@ import { Link } from 'react-router-dom'
 
 const FEATURES = [
   {
-    title: 'Score one transaction',
-    text: 'Enter a transaction\u2019s details and get a risk score with a plain-language explanation of what pushed the score up or down.',
-    to: '/check',
-    cta: 'Check a transaction',
+    title: 'Review results',
+    text: 'See the full results of your latest batch, with a summary of the riskiest rows and a detail page for each transaction.',
+    to: '/results',
+    cta: 'View results',
   },
   {
     title: 'Screen a whole file',
-    text: 'Upload a CSV of transactions and get risk scores for every row, then filter, sort and download the results.',
+    text: 'Upload a CSV of transactions and get risk scores for every row, then filter and download the results.',
     to: '/batch',
     cta: 'Upload a batch',
   },
@@ -22,8 +22,8 @@ const FEATURES = [
 ]
 
 const STEPS = [
-  { n: '1', title: 'Describe the transaction', text: 'Amount, product, card type, device and timing — the fields the IEEE-CIS dataset provides.' },
-  { n: '2', title: 'Get a risk score', text: 'A risk score from 0 to 1 and a Low / Medium / High risk level, with the top reasons behind it.' },
+  { n: '1', title: 'Upload a batch', text: 'A CSV file of transactions — amount, product, card type, device and timing, the fields the IEEE-CIS dataset provides.' },
+  { n: '2', title: 'Get risk scores', text: 'A risk score from 0 to 1 and a Low / Medium / High risk level for every row, with the top reasons behind it.' },
   { n: '3', title: 'Decide with a human in the loop', text: 'High-risk transactions go to manual review. The score is an indicator, never a verdict.' },
 ]
 
@@ -43,14 +43,14 @@ export default function Home() {
           plain-language explanation, so reviewers can act with confidence — not guesswork.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link to="/check" className="btn bg-white text-brand-800 hover:bg-brand-50">
-            Check a transaction
+          <Link to="/batch" className="btn bg-white text-brand-800 hover:bg-brand-50">
+            Score a batch
           </Link>
           <Link
-            to="/batch"
+            to="/results"
             className="btn border border-brand-300 bg-transparent text-white hover:bg-brand-800"
           >
-            Batch upload
+            View results
           </Link>
           <Link to="/how-it-works" className="btn text-brand-100 hover:text-white">
             How it works →
@@ -74,7 +74,7 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="how-heading">
-        <h2 id="how-heading" className="section-title text-xl">How a check works</h2>
+        <h2 id="how-heading" className="section-title text-xl">How a batch check works</h2>
         <ol className="mt-4 grid gap-4 md:grid-cols-3">
           {STEPS.map((s) => (
             <li key={s.n} className="card">
@@ -91,7 +91,7 @@ export default function Home() {
       <section className="card bg-amber-50 border-amber-200" aria-labelledby="honest-heading">
         <h2 id="honest-heading" className="section-title">An honest note</h2>
         <p className="mt-2 text-sm text-slate-700">
-          FraudShield is a university course project. The model is validated with forward-chaining
+          FraudShield is a fraud-detection app for analysts. The model is validated with forward-chaining
           monthly folds (train on the past, test on the future), and only 3.5% of transactions in
           the data are fraud — so the model is tuned for catching fraud without drowning reviewers
           in false alarms. It is a decision-support tool: a high risk score means{' '}

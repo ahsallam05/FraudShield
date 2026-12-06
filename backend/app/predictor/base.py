@@ -1,14 +1,12 @@
-"""Predictor protocol — the seam where the real model plugs in later.
+"""Predictor protocol — the seam the trained model plugs into.
 
-Any predictor (mock now, the teammate's trained model later) must satisfy
-this Protocol: a ``version`` string, a ``predict`` method over raw row
-dicts, and a ``model_info`` method. The API layer only ever talks to a
-``Predictor``; it never imports a concrete predictor class directly.
+Any predictor must satisfy this Protocol: a ``version`` string, a
+``predict`` method over raw row dicts, and a ``model_info`` method.
+The API layer only ever talks to a ``Predictor``; it never imports a
+concrete predictor class directly.
 """
 
 from typing import Literal, Protocol, TypedDict
-
-from app.config import band_for_score
 
 RiskBand = Literal["low", "medium", "high"]
 Direction = Literal["increases", "decreases"]
@@ -47,5 +45,4 @@ __all__ = [
     "Predictor",
     "Reason",
     "RiskBand",
-    "band_for_score",
 ]

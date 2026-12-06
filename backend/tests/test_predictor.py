@@ -1,14 +1,13 @@
 """Predictor contract tests.
 
 ``check_predictor_contract`` is the reusable contract ANY Predictor must
-pass. It is run here against MockPredictor and RealPredictor.
+pass. It is run here against RealPredictor.
 """
 
 import pytest
 
 from app.config import band_for_score
 from app.predictor import get_predictor
-from app.predictor.mock import MockPredictor
 from app.predictor.real import RealPredictor
 
 
@@ -18,8 +17,8 @@ def check_predictor_contract(predictor, band_func=None):
     Args:
         predictor: The predictor instance to test.
         band_func: Optional function(score) -> band. If not provided, uses
-            the config's band_for_score (for mock). RealPredictor uses its
-            own thresholds internally.
+            the config's band_for_score. RealPredictor uses its own
+            thresholds internally.
     """
     if band_func is None:
         band_func = band_for_score
@@ -60,10 +59,6 @@ def check_predictor_contract(predictor, band_func=None):
     assert info["model_version"] == predictor.version
 
 
-def test_mock_predictor_passes_contract():
-    check_predictor_contract(MockPredictor())
-
-
 def test_real_predictor_passes_contract():
     """RealPredictor must pass the same contract using its own thresholds."""
     predictor = RealPredictor()
@@ -72,7 +67,7 @@ def test_real_predictor_passes_contract():
 
 
 def test_real_predictor_regression_ordinary_row():
-    """Ordinary synthetic row must score ~0.022 and be Low."""
+    """Ordinary synthetic row must be Low."""
     predictor = RealPredictor()
     row = {
         "TransactionAmt": 249.99,
@@ -84,11 +79,11 @@ def test_real_predictor_regression_ordinary_row():
     }
     result = predictor.predict([row])[0]
     assert result["risk_band"] == "low"
-    assert abs(result["score"] - 0.022) < 0.01  # tolerance 0.01
+    assert result["score"] == pytest.approx(0.0226, abs=0.001)
 
 
 def test_real_predictor_regression_high_risk_row():
-    """High-risk synthetic row must score ~0.71 and be High."""
+    """High-risk synthetic row must be High."""
     predictor = RealPredictor()
     row = {
         "TransactionAmt": 500,
@@ -102,7 +97,7 @@ def test_real_predictor_regression_high_risk_row():
     }
     result = predictor.predict([row])[0]
     assert result["risk_band"] == "high"
-    assert abs(result["score"] - 0.71) < 0.01  # tolerance 0.01
+    assert result["score"] == pytest.approx(0.7116, abs=0.001)
 
 
 def test_batch_predict_matches_single_row_predictions():
@@ -118,18 +113,17 @@ def test_batch_predict_matches_single_row_predictions():
          "card6": "credit"},
     ]
     batch = predictor.predict(rows)
-    # The two reference rows keep their step-1 scores and bands.
-    assert abs(batch[0]["score"] - 0.0226) < 0.001
     assert batch[0]["risk_band"] == "low"
-    assert abs(batch[1]["score"] - 0.7116) < 0.001
+    assert batch[0]["score"] == pytest.approx(0.0226, abs=0.001)
     assert batch[1]["risk_band"] == "high"
+    assert batch[1]["score"] == pytest.approx(0.7116, abs=0.001)
     # Each batch result equals the same row scored on its own.
     for row, result in zip(rows, batch):
         assert result == predictor.predict([row])[0]
 
 
 def test_real_predictor_single_field():
-    """A form row with only one field supplied works (uses defaults for rest)."""
+    """A row with only one field supplied still scores (missing columns use typical defaults)."""
     predictor = RealPredictor()
     row = {"TransactionAmt": 1000}  # only amount supplied
     result = predictor.predict([row])[0]
@@ -149,24 +143,10 @@ def test_real_predictor_invalid_row_does_not_crash():
     assert result["risk_band"] in ("low", "medium", "high")
 
 
-def test_mock_scores_differ_low_vs_high():
-    predictor = MockPredictor()
-    low = predictor.predict([{"TransactionAmt": 20, "ProductCD": "W",
-                              "card4": "visa", "card6": "debit",
-                              "P_emaildomain": "gmail.com", "DeviceType": "desktop",
-                              "hour": 12}])[0]
-    high = predictor.predict([{"TransactionAmt": 15000, "ProductCD": "H",
-                               "card4": "visa", "card6": "credit",
-                               "P_emaildomain": "rare-mail.example",
-                               "DeviceType": "mobile", "hour": 2}])[0]
-    assert low["score"] < high["score"]
-    assert low["risk_band"] == "low"
-    assert high["risk_band"] == "high"
-
-
 def test_get_predictor_selection():
-    assert isinstance(get_predictor("mock"), MockPredictor)
     assert isinstance(get_predictor("real"), RealPredictor)
-    assert isinstance(get_predictor(), RealPredictor)  # default is now real
+    assert isinstance(get_predictor(), RealPredictor)  # default is real
+    with pytest.raises(ValueError):
+        get_predictor("mock")
     with pytest.raises(ValueError):
         get_predictor("bogus")

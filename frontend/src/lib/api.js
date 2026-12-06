@@ -33,25 +33,6 @@ async function handleResponse(res) {
   return data
 }
 
-export async function getHealth() {
-  const res = await fetch(`${BASE}/health`)
-  return handleResponse(res)
-}
-
-export async function getSamples() {
-  const res = await fetch(`${BASE}/samples`)
-  return handleResponse(res)
-}
-
-export async function predictTransaction(transaction) {
-  const res = await fetch(`${BASE}/predict`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(transaction),
-  })
-  return handleResponse(res)
-}
-
 export async function predictBatch(file) {
   const form = new FormData()
   form.append('file', file)

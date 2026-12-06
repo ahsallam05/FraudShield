@@ -1,4 +1,4 @@
-"""API tests: health, samples, single predict, model info, root, validation shape."""
+"""API tests: health, batch predict, model info, root."""
 
 from fastapi.testclient import TestClient
 
@@ -6,28 +6,6 @@ from app.main import app
 
 # Use the real predictor (default is real)
 client = TestClient(app, raise_server_exceptions=False)
-
-# Ordinary synthetic sample matching samples.json id 1
-ORDINARY_SAMPLE = {
-    "TransactionAmt": 249.99,
-    "ProductCD": "W",
-    "card4": "visa",
-    "card6": "credit",
-    "P_emaildomain": "gmail.com",
-    "hour": 14,
-}
-
-# High-risk synthetic sample matching samples.json id 2
-HIGH_RISK_SAMPLE = {
-    "TransactionAmt": 500.0,
-    "ProductCD": "C",
-    "card4": "discover",
-    "card6": "charge card",
-    "P_emaildomain": "protonmail.com",
-    "DeviceType": "mobile",
-    "hour": 9,
-    "day_of_week": 3,
-}
 
 
 def test_health():
@@ -40,73 +18,11 @@ def test_health():
     assert body["predictor"] == "real"
 
 
-def test_samples():
-    r = client.get("/api/samples")
-    assert r.status_code == 200
-    body = r.json()
-    assert body["model_version"] == "real-1.0.0"
-    assert body["is_mock"] is False
-    assert body["count"] == 2
-    ids = {s["id"] for s in body["samples"]}
-    assert ids == {1, 2}
-    # Samples are labelled as synthetic, not Kaggle rows.
-    for sample in body["samples"]:
-        assert "SYNTHETIC" in sample["label"]
-    # Ordinary row ~0.022, scored by the real model.
-    s1 = next(s for s in body["samples"] if s["id"] == 1)
-    assert s1["risk_band"] == "low"
-    assert abs(s1["score"] - 0.022) < 0.01
-    # High-risk row ~0.71.
-    s2 = next(s for s in body["samples"] if s["id"] == 2)
-    assert s2["risk_band"] == "high"
-    assert abs(s2["score"] - 0.71) < 0.01
-
-
-def test_predict_ordinary():
-    r = client.post("/api/predict", json=ORDINARY_SAMPLE)
-    assert r.status_code == 200
-    body = r.json()
-    assert body["risk_band"] == "low"
-    assert abs(body["score"] - 0.022) < 0.01
-    assert body["model_version"] == "real-1.0.0"
-    assert body["is_mock"] is False
-    assert len(body["top_reasons"]) <= 3
-
-
-def test_predict_high_risk():
-    r = client.post("/api/predict", json=HIGH_RISK_SAMPLE)
-    assert r.status_code == 200
-    body = r.json()
-    assert body["risk_band"] == "high"
-    assert abs(body["score"] - 0.71) < 0.01
-    assert body["model_version"] == "real-1.0.0"
-    assert body["is_mock"] is False
-    assert len(body["top_reasons"]) <= 3
-
-
-def test_predict_validation_shape():
-    """Missing required fields -> 422 with field-level errors."""
-    r = client.post("/api/predict", json={})
-    assert r.status_code == 422
-    body = r.json()
-    assert "errors" in body
-    fields = {err["field"] for err in body["errors"]}
-    assert {"TransactionAmt", "ProductCD", "card4", "card6"} <= fields
-
-
-def test_predict_accepts_extra_raw_columns():
-    """Full IEEE-CIS columns may be posted without stripping fields first."""
-    r = client.post(
-        "/api/predict",
-        json={
-            **ORDINARY_SAMPLE,
-            "card1": 12345,
-            "id_31": "chrome 70",
-            "DeviceInfo": "Windows",
-        },
-    )
-    assert r.status_code == 200
-    assert 0.0 <= r.json()["score"] <= 1.0
+def test_removed_endpoints_are_gone():
+    """GET /api/samples and POST /api/predict were removed with the form."""
+    assert client.get("/api/samples").status_code == 404
+    # POST /api/predict returns 405 (the /predict/batch route exists under the same path prefix), not 404 - either means the single-predict endpoint is gone.
+    assert client.post("/api/predict", json={}).status_code in (404, 405)
 
 
 def test_model_info():

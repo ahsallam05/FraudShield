@@ -18,7 +18,6 @@
     "decision_tree": {
       "mean_roc_auc": 0.8007,
       "mean_pr_auc": 0.3789,
-      "legacy_mean_recall_at_1pct": 0.2153,
       "mean_precision": 0.4606,
       "mean_recall": 0.3812,
       "mean_f1": 0.4135,
@@ -26,39 +25,33 @@
         {
           "month": 1,
           "roc_auc": 0.813,
-          "pr_auc": 0.3975,
-          "legacy_recall_at_1pct": 0.2068
+          "pr_auc": 0.3975
         },
         {
           "month": 2,
           "roc_auc": 0.8088,
-          "pr_auc": 0.408,
-          "legacy_recall_at_1pct": 0.2114
+          "pr_auc": 0.408
         },
         {
           "month": 3,
           "roc_auc": 0.7761,
-          "pr_auc": 0.3787,
-          "legacy_recall_at_1pct": 0.2206
+          "pr_auc": 0.3787
         },
         {
           "month": 4,
           "roc_auc": 0.8115,
-          "pr_auc": 0.3668,
-          "legacy_recall_at_1pct": 0.2255
+          "pr_auc": 0.3668
         },
         {
           "month": 5,
           "roc_auc": 0.794,
-          "pr_auc": 0.3433,
-          "legacy_recall_at_1pct": 0.2124
+          "pr_auc": 0.3433
         }
       ]
     },
     "lightgbm": {
       "mean_roc_auc": 0.9175,
       "mean_pr_auc": 0.6056,
-      "legacy_mean_recall_at_1pct": 0.2495,
       "mean_precision": 0.6337,
       "mean_recall": 0.5286,
       "mean_f1": 0.5714,
@@ -66,38 +59,33 @@
         {
           "month": 1,
           "roc_auc": 0.9091,
-          "pr_auc": 0.6012,
-          "legacy_recall_at_1pct": 0.2401
+          "pr_auc": 0.6012
         },
         {
           "month": 2,
           "roc_auc": 0.917,
-          "pr_auc": 0.647,
-          "legacy_recall_at_1pct": 0.2427
+          "pr_auc": 0.647
         },
         {
           "month": 3,
           "roc_auc": 0.9127,
-          "pr_auc": 0.5875,
-          "legacy_recall_at_1pct": 0.238
+          "pr_auc": 0.5875
         },
         {
           "month": 4,
           "roc_auc": 0.9257,
-          "pr_auc": 0.6064,
-          "legacy_recall_at_1pct": 0.2657
+          "pr_auc": 0.6064
         },
         {
           "month": 5,
           "roc_auc": 0.9228,
-          "pr_auc": 0.5858,
-          "legacy_recall_at_1pct": 0.2608
+          "pr_auc": 0.5858
         }
       ]
     }
   },
   "model_type": "LightGBM (unweighted, real)",
-  "note": "Real trained model and metrics from the notebook's last forward-chaining round. The backend should load model.pkl, preprocessor.pkl, columns.json, raw_schema.json and thresholds.json; is_mock is false for this real model file.",
+  "note": "Real trained model and metrics from the notebook's last forward-chaining round. The backend should load model.joblib, preprocessor.joblib, columns.json, raw_schema.json and thresholds.json; is_mock is false for this real model file.",
   "top_feature_importances_note": "Gain-based importances from the exported unweighted LightGBM; importance is the share of total gain across all features.",
   "top_features": [
     {
@@ -142,7 +130,7 @@
     }
   ],
   "training_period": "IEEE-CIS training data, months 0-4 (30-day blocks); validated forward-chaining on months 1-5. The exported model is trained on months 0-4 and tested on month 5.",
-  "validation": "Forward-chaining monthly folds \u2014 each fold trains on past data and tests on the following month, so no future information leaks into training.",
+  "validation": "Forward-chaining monthly folds — each fold trains on past data and tests on the following month, so no future information leaks into training.",
   "variant_metrics": {
     "decision_tree_unweighted": {
       "label": "Decision Tree (unweighted)",
@@ -221,8 +209,6 @@
         "std_roc_auc": 0.0157,
         "mean_pr_auc": 0.3789,
         "std_pr_auc": 0.0255,
-        "legacy_mean_recall_at_1pct": 0.2153,
-        "legacy_std_recall_at_1pct": 0.0076,
         "mean_precision": 0.4606,
         "mean_recall": 0.3812,
         "mean_f1": 0.4135
@@ -232,8 +218,6 @@
         "std_roc_auc": 0.0069,
         "mean_pr_auc": 0.6056,
         "std_pr_auc": 0.0247,
-        "legacy_mean_recall_at_1pct": 0.2495,
-        "legacy_std_recall_at_1pct": 0.0128,
         "mean_precision": 0.6337,
         "mean_recall": 0.5286,
         "mean_f1": 0.5714
@@ -247,8 +231,6 @@
         "std_roc_auc": 0.0149,
         "mean_pr_auc": 0.3879,
         "std_pr_auc": 0.0238,
-        "legacy_mean_recall_at_1pct": 0.2045,
-        "legacy_std_recall_at_1pct": 0.0091,
         "mean_precision": 0.4704,
         "mean_recall": 0.3902,
         "mean_f1": 0.4229
@@ -258,8 +240,6 @@
         "std_roc_auc": 0.0095,
         "mean_pr_auc": 0.5724,
         "std_pr_auc": 0.0189,
-        "legacy_mean_recall_at_1pct": 0.2439,
-        "legacy_std_recall_at_1pct": 0.0104,
         "mean_precision": 0.6031,
         "mean_recall": 0.505,
         "mean_f1": 0.545

@@ -85,7 +85,7 @@
     }
   },
   "model_type": "LightGBM (unweighted, real)",
-  "note": "Real trained model and metrics from the notebook's last forward-chaining round. The backend should load model.pkl, preprocessor.pkl, columns.json, raw_schema.json and thresholds.json; is_mock is false for this real model file.",
+  "note": "Real trained model and metrics from the notebook's last forward-chaining round. The backend should load model.joblib, preprocessor.joblib, columns.json, raw_schema.json and thresholds.json; is_mock is false for this real model file.",
   "top_feature_importances_note": "Gain-based importances from the exported unweighted LightGBM; importance is the share of total gain across all features.",
   "top_features": [
     {

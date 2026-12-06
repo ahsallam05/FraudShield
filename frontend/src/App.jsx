@@ -6,9 +6,9 @@ import EmptyState from './components/EmptyState.jsx'
 // Route-level code splitting keeps Recharts and the heavier pages out of the
 // initial bundle (the production build otherwise warns about a >500 kB chunk).
 const Home = lazy(() => import('./pages/Home.jsx'))
-const CheckTransaction = lazy(() => import('./pages/CheckTransaction.jsx'))
-const Result = lazy(() => import('./pages/Result.jsx'))
 const BatchUpload = lazy(() => import('./pages/BatchUpload.jsx'))
+const Results = lazy(() => import('./pages/Results.jsx'))
+const TransactionDetail = lazy(() => import('./pages/TransactionDetail.jsx'))
 const ModelPerformance = lazy(() => import('./pages/ModelPerformance.jsx'))
 const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'))
 const Market = lazy(() => import('./pages/Market.jsx'))
@@ -21,9 +21,9 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="check" element={<CheckTransaction />} />
-        <Route path="result" element={<Result />} />
         <Route path="batch" element={<BatchUpload />} />
+        <Route path="results" element={<Results />} />
+        <Route path="transaction/:index" element={<TransactionDetail />} />
         <Route path="performance" element={<ModelPerformance />} />
         <Route path="how-it-works" element={<HowItWorks />} />
         <Route path="market" element={<Market />} />
@@ -35,7 +35,7 @@ export default function App() {
           element={
             <EmptyState
               title="Page not found"
-              message="The page you are looking for does not exist. Use the navigation above to find your way."
+              message="The page you are looking for does not exist. Use the navigation to find your way."
               actionLabel="Go home"
               actionTo="/"
             />

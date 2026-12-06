@@ -1,4 +1,4 @@
-"""Prediction API routes: health, samples, single + batch predict, model info."""
+"""Prediction API routes: health, batch predict, model info."""
 
 import io
 import json
@@ -19,10 +19,6 @@ _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 # Predictor is resolved once at import (from PREDICTOR env, default real).
 predictor = get_predictor()
-
-
-def _is_mock() -> bool:
-    return predictor.version.startswith("mock")
 
 
 def _load_json(name: str) -> dict | list:
@@ -81,45 +77,9 @@ def health() -> dict:
     return {
         "status": "ok",
         "model_version": predictor.version,
-        "is_mock": _is_mock(),
-        "predictor": "mock" if _is_mock() else "real",
-    }
-
-
-@router.get("/samples")
-def samples() -> dict:
-    data = _load_json("samples.json")
-    # Score each sample using the predictor
-    scored_samples = []
-    for sample in data:
-        # Extract fields that the predictor needs
-        row = {k: v for k, v in sample.items() if k not in ("id", "label")}
-        result = predictor.predict([row])[0]
-        scored_samples.append({
-            **sample,
-            "score": result["score"],
-            "risk_band": result["risk_band"],
-            "top_reasons": result["top_reasons"],
-        })
-    return {
-        "model_version": predictor.version,
-        "is_mock": _is_mock(),
-        "count": len(scored_samples),
-        "samples": scored_samples,
-    }
-
-
-@router.post("/predict")
-def predict(transaction: TransactionInput) -> dict:
-    row = transaction.model_dump()
-    result = predictor.predict([row])[0]
-    return {
-        "model_version": predictor.version,
-        "is_mock": _is_mock(),
-        "score": result["score"],
-        "risk_band": result["risk_band"],
-        "top_reasons": result["top_reasons"],
-        "transaction": row,
+        # is_mock is always false: the app ships only the trained model.
+        "is_mock": False,
+        "predictor": "real",
     }
 
 
@@ -220,7 +180,8 @@ async def predict_batch(file: UploadFile = File(...)):
             }
     return {
         "model_version": predictor.version,
-        "is_mock": _is_mock(),
+        # is_mock is always false: the app ships only the trained model.
+        "is_mock": False,
         "summary": {
             "total": len(results),
             "low": counts["low"],
@@ -240,10 +201,10 @@ async def predict_batch(file: UploadFile = File(...)):
 @router.get("/model/info")
 def model_info() -> dict:
     info = _load_json("model_info.json")
-    # Computed fields must win over the static JSON so PREDICTOR=real is
-    # never reported as the mock model.
+    # Computed fields must win over the static JSON.
     return {
         **info,
         "model_version": predictor.version,
-        "is_mock": _is_mock(),
+        # is_mock is always false: the app ships only the trained model.
+        "is_mock": False,
     }
