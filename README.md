@@ -105,13 +105,6 @@ Dockerfile  docker-compose.yml  .dockerignore
 
 ## Deployment
 
-One Docker image (FastAPI serves the SPA + API on one port), so it deploys anywhere that runs a Docker image:
-
-- **Render** — New → Web Service → deploy the image or connect the repo and pick Docker; `PORT` is set automatically.
-- **Railway** — New Project → Deploy from GitHub repo; Railway detects the Dockerfile.
-- **Heroku** — `heroku container:push web && heroku container:release web`. The Basic dyno has 512 MB of RAM; the container used 150 MB after one prediction and 170 MB after a 1,000-row batch (`docker stats`, measured 2026-12-05), so it fits.
-- **Hugging Face Spaces** — New Space → SDK "Docker", push the repo. Spaces route to port 7860 by default: set the Space variable `PORT=7860`.
-
-Free tiers sleep: the first request after idle can take 30–60+ s while the container wakes and the model loads. Use `/api/health` as the wake-up check.
+The project is deployed at: **https://fraudshield-d0f11.containers.snapdeploy.app/**
 
 How it is built: see [`docs/architecture.md`](docs/architecture.md). How to use it: see [`docs/user-guide.md`](docs/user-guide.md).

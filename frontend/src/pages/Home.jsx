@@ -60,13 +60,13 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/batch"
-              className="btn bg-white text-brand-800 hover:bg-brand-50 w-full sm:w-auto min-w-[140px] text-center"
+              className="btn bg-white text-brand-800 hover:bg-brand-50 hover:text-brand-900 w-full sm:w-auto min-w-[140px] text-center"
             >
               Score a batch
             </Link>
             <Link
               to="/results"
-              className="btn border border-brand-300 bg-transparent text-white hover:bg-brand-800 w-full sm:w-auto min-w-[140px] text-center"
+              className="btn border border-brand-300 bg-transparent text-white hover:bg-brand-800 hover:text-brand-100 w-full sm:w-auto min-w-[140px] text-center"
             >
               View results
             </Link>

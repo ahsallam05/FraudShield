@@ -14,6 +14,8 @@ frontend/.vite/
 # Model artifacts are tracked (needed by the app and Docker build).
 !backend/model/model.joblib
 !backend/model/preprocessor.joblib
+# Sample uploads shipped with the docs.
+!docs/samples/*.csv
 .DS_Store
 .pytest_cache/
 coverage/
